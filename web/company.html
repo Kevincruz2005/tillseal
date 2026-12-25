@@ -31,28 +31,44 @@
       <section class="card" aria-labelledby="h-new" id="new" hidden>
         <h2 id="h-new">New lunch pot</h2>
         <form id="form">
-          <label>Receipts accepted
-            <select name="kind"><option value="practice">Practice receipts (test tills)</option></select>
-          </label>
-          <label>First day <input type="date" name="first" required /></label>
-          <label>Last day, in the same year <input type="date" name="last" required /></label>
-          <label>Most per lunch at a restaurant, TEUR (tax-free up to 8) <input name="meal" inputmode="decimal" value="8" required /></label>
-          <label>Most per day at a grocery shop, TEUR (tax-free up to 2) <input name="grocery" inputmode="decimal" value="2" required /></label>
-          <label>Budget, TEUR (moves into the contract now) <input name="budget" inputmode="decimal" value="500" required /></label>
-          <label>Number of people (1 to 20). The more there are, the better each one hides <input type="number" name="people" min="1" max="20" value="3" required /></label>
-          <label>Your tax adviser's public key (they make it on the <a href="./adviser.html">adviser page</a>; never make it yourself, or you could read the receipts) <textarea name="adviser" spellcheck="false" required></textarea></label>
-          <fieldset><legend>Days of the week with lunch money</legend>
-            <label><input type="checkbox" name="weekday" value="0" checked /> Monday</label>
-            <label><input type="checkbox" name="weekday" value="1" checked /> Tuesday</label>
-            <label><input type="checkbox" name="weekday" value="2" checked /> Wednesday</label>
-            <label><input type="checkbox" name="weekday" value="3" checked /> Thursday</label>
-            <label><input type="checkbox" name="weekday" value="4" checked /> Friday</label>
-            <label><input type="checkbox" name="weekday" value="5" /> Saturday</label>
-            <label><input type="checkbox" name="weekday" value="6" /> Sunday</label>
+          <fieldset class="group">
+            <legend>Receipts and days</legend>
+            <label>Receipts accepted
+              <select name="kind"><option value="practice">Practice receipts (test tills)</option></select>
+            </label>
+            <div class="pair">
+              <label>First day <input type="date" name="first" required /></label>
+              <label>Last day, in the same year <input type="date" name="last" required /></label>
+            </div>
+            <fieldset><legend>Days of the week with lunch money</legend>
+              <label><input type="checkbox" name="weekday" value="0" checked /> Monday</label>
+              <label><input type="checkbox" name="weekday" value="1" checked /> Tuesday</label>
+              <label><input type="checkbox" name="weekday" value="2" checked /> Wednesday</label>
+              <label><input type="checkbox" name="weekday" value="3" checked /> Thursday</label>
+              <label><input type="checkbox" name="weekday" value="4" checked /> Friday</label>
+              <label><input type="checkbox" name="weekday" value="5" /> Saturday</label>
+              <label><input type="checkbox" name="weekday" value="6" /> Sunday</label>
+            </fieldset>
           </fieldset>
-          <label>Holidays without lunch money (optional, such as 2026-12-31, up to 60) <input name="days_off" autocomplete="off" /></label>
-          <label>Also refuse receipts these companies have paid (their addresses, up to 10, optional). It works one way: for both to refuse, each adds the other <textarea name="refuses" spellcheck="false"></textarea></label>
-          <button id="open">Create the pot</button>
+          <fieldset class="group">
+            <legend>Money</legend>
+            <div class="pair">
+              <label>Most per lunch at a restaurant, TEUR (tax-free up to 8) <input name="meal" inputmode="decimal" value="8" required /></label>
+              <label>Most per day at a grocery shop, TEUR (tax-free up to 2) <input name="grocery" inputmode="decimal" value="2" required /></label>
+              <label>Budget, TEUR (moves into the contract now) <input name="budget" inputmode="decimal" value="500" required /></label>
+            </div>
+          </fieldset>
+          <fieldset class="group">
+            <legend>People</legend>
+            <label>Number of people (1 to 20). The more there are, the better each one hides <input type="number" name="people" min="1" max="20" value="3" required /></label>
+            <label>Your tax adviser's public key (they make it on the <a href="./adviser.html" target="_blank" rel="noopener">adviser page</a>; never make it yourself, or you could read the receipts) <textarea name="adviser" spellcheck="false" required></textarea></label>
+          </fieldset>
+          <details id="optional">
+            <summary>Holidays and other companies (optional)</summary>
+            <label>Holidays without lunch money, such as 2026-12-31, up to 60 <input name="days_off" autocomplete="off" /></label>
+            <label>Also refuse receipts these companies have paid (their addresses, up to 10). It works one way: for both to refuse, each adds the other <textarea name="refuses" spellcheck="false"></textarea></label>
+          </details>
+          <button id="open" class="big">Create the pot</button>
         </form>
         <div id="new-out" aria-live="polite"></div>
       </section>

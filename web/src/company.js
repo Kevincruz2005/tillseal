@@ -15,8 +15,8 @@ let me;
 async function showAccount() {
   const address = me.publicKey();
   $("#account").replaceChildren(
-    el("p", {}, "Address: ", el("code", {}, address)),
-    el("p", {}, `Balance: ${money(await chain.balance(address))}`),
+    el("p", { className: "figure" }, el("span", {}, "Balance"), el("strong", {}, money(await chain.balance(address)))),
+    el("p", { className: "muted" }, "Address ", el("code", {}, address)),
   );
 }
 
@@ -39,6 +39,11 @@ async function connect(box) {
 const number = (date) => Number(date.replaceAll("-", ""));
 
 function terms(form) {
+  /** An error in a folded field opens the fold, so the field can be seen. */
+  const optional = (message) => {
+    form.querySelector("#optional").open = true;
+    return new Error(message);
+  };
   const field = (name) => form.elements[name].value.trim();
   const [first, last] = [number(field("first")), number(field("last"))];
   const [meal, grocery, budget] = ["meal", "grocery", "budget"].map((name) => {
@@ -55,12 +60,12 @@ function terms(form) {
   const adviser = field("adviser").replace(/\s|^0x/g, "");
   if (!/^[0-9a-f]{128}$/i.test(adviser)) throw new Error("The adviser's public key is 128 characters. They copy it from the adviser page.");
   const days_off = [...new Set(field("days_off").split(/[\s,]+/).filter(Boolean).map((d) => {
-    if (!/^\d{4}-\d\d-\d\d$/.test(d)) throw new Error("Holidays are written as 2026-12-31.");
+    if (!/^\d{4}-\d\d-\d\d$/.test(d)) throw optional("Holidays are written as 2026-12-31.");
     return number(d);
   }))];
   const also_refuses = [...new Set(field("refuses").split(/[\s,]+/).filter(Boolean))];
   if (also_refuses.length > 10 || !also_refuses.every((a) => chain.StrKey.isValidEd25519PublicKey(a) || chain.StrKey.isValidContract(a))) {
-    throw new Error("Other companies are G… or C… addresses, at most 10.");
+    throw optional("Other companies are G… or C… addresses, at most 10.");
   }
   const weekdays = [...form.querySelectorAll("[name=weekday]:checked")].reduce((bits, box) => bits | (1 << Number(box.value)), 0);
   if (!weekdays) throw new Error("Choose at least one day of the week.");
@@ -143,15 +148,24 @@ async function potCard(mine) {
     take.remove();
     await showAccount();
   });
+  const figure = (label, value) => el("p", { className: "figure" }, el("span", {}, label), el("strong", {}, value));
   return el("div", { className: "card" },
-    el("h3", {}, `Pot ${pot}: ${day(t.first)} to ${day(t.last)} (${mine.kind === "practice" ? "practice receipts" : "real Austrian receipts"}, test money)`),
-    el("p", {}, `Restaurant ${cents(t.meal)}, grocery shop ${cents(t.grocery)}. ${joined} of ${t.invites.length} people hold a card.`),
-    el("p", {}, `Left in the pot: ${money(left)} of ${money(t.budget)}. On the workers' cards, not yet cashed out: ${money(owed)}.`),
+    el("h3", {}, `Pot ${pot}: ${day(t.first)} to ${day(t.last)}`),
+    el("p", { className: "muted" }, `${mine.kind === "practice" ? "Practice receipts" : "Real Austrian receipts"}, test money. Restaurant ${cents(t.meal)}, grocery shop ${cents(t.grocery)}.`),
+    el("div", { className: "figures" },
+      figure("Left in the pot", money(left)),
+      figure("On workers' cards", money(owed)),
+      figure("People with a card", `${joined} of ${t.invites.length}`)),
+    el("meter", { min: 0, max: Number(t.budget), value: Number(left), title: `${money(left)} of ${money(t.budget)} left`, ariaLabel: `${money(left)} of ${money(t.budget)} left` }),
     el("details", {}, el("summary", {}, `Links for ${mine.invites.length} people`),
       ...mine.invites.map((secret, i) => link(mine, pot, secret, i + 1))),
-    el("h3", {}, "Lunches paid"),
+    el("h4", {}, "Lunches paid"),
     el("p", { className: "muted" }, "You see the day and the amount, never who or where."),
-    claims.length ? el("ul", {}, ...claims.map((c) => el("li", {}, `${day(c.day)}: ${money(c.amount)}`))) : el("p", { className: "muted" }, "None yet."),
+    claims.length
+      ? el("table", {},
+        el("thead", {}, el("tr", {}, el("th", { scope: "col" }, "Day"), el("th", { scope: "col" }, "Amount"))),
+        el("tbody", {}, ...claims.map((c) => el("tr", {}, el("td", {}, day(c.day)), el("td", {}, money(c.amount))))))
+      : el("p", { className: "muted" }, "None yet."),
     lookup(mine, pot, closes),
     !closed && el("p", { className: "muted" }, `Lunches are taken until ${when(closes)}. After that you can take back what reached no card.`),
     closed && left > 0n && take,
