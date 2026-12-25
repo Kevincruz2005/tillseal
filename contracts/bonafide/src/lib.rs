@@ -2,8 +2,8 @@
 //! Bonafide pays people back for receipts that an Austrian till sealed, without publishing the receipt.
 //! A company locks money for a trip. A traveller proves in zero knowledge that a listed till sealed a receipt for
 //! that amount inside the trip, and is paid. The contract never sees the receipt.
-#![allow(unused_variables, dead_code, unused_imports)] // until claims are written
 use soroban_sdk::{
+    crypto::bn254::Fr,
     contract, contractclient, contractevent, contractimpl, contracttype, token, xdr::ToXdr, Address, Bytes, BytesN,
     Env, Vec, U256,
 };
@@ -108,6 +108,15 @@ fn canonical<const N: usize>(numbers: &BytesN<N>) -> bool {
     numbers.to_array().chunks(32).all(|n| n < &MODULUS[..])
 }
 
+/// True if x then y is a point of Grumpkin, the curve the copy is locked with: y² = x³ − 17. Any other key, such as all
+/// zeros, would let anyone open the copy.
+fn on_curve(e: &Env, key: &BytesN<64>) -> bool {
+    let key = key.to_array();
+    let number = |half: &[u8]| Fr::from_u256(U256::from_be_bytes(e, &Bytes::from_slice(e, half)));
+    let (x, y) = (number(&key[..32]), number(&key[32..]));
+    y.clone() * y == x.clone() * x.clone() * x - Fr::from_u256(U256::from_u32(e, 17))
+}
+
 /// BadTerms unless the pot makes sense. Returns the last day of the trip.
 fn check(e: &Env, t: &Terms) -> Result<i64, Error> {
     let (first, last) = date::day(t.first).zip(date::day(t.last)).ok_or(Error::BadTerms)?;
@@ -123,7 +132,8 @@ fn check(e: &Env, t: &Terms) -> Result<i64, Error> {
         && (1..=MOST_INVITES).contains(&t.invites.len())
         && distinct
         && t.also_refuses.len() <= MOST_REFUSED
-        && canonical(&t.company_key);
+        && canonical(&t.company_key)
+        && on_curve(e, &t.company_key);
     good.then_some(last).ok_or(Error::BadTerms)
 }
 
@@ -274,21 +284,97 @@ impl Bonafide {
     }
     /// Returns the claim's number in this pot.
     pub fn claim(e: Env, pot: u32, who: Address, receipt: Receipt, proof: Bytes) -> Result<u32, Error> {
-        todo!()
+        who.require_auth();
+        let store = e.storage().persistent();
+        let mut p = load(&e, pot)?;
+        let now = e.ledger().timestamp();
+        if now >= p.closes {
+            return Err(Error::Closed);
+        }
+        let share_key = Key::Share(pot, who.clone());
+        let share: i128 = store.get(&share_key).ok_or(Error::NotJoined)?;
+        if (receipt.from, receipt.to) != window_of(&e, &p)? {
+            return Err(Error::NotRecent);
+        }
+        if !store.has(&Key::Root(receipt.root.clone())) {
+            return Err(Error::UnknownList);
+        }
+        if !(canonical(&receipt.used) && canonical(&receipt.sender) && canonical(&receipt.copy)) {
+            return Err(Error::BadNumber);
+        }
+        let used = |company: Address| Key::Used(company, receipt.used.clone());
+        if store.has(&used(p.company.clone())) || p.terms.also_refuses.iter().any(|c| store.has(&used(c))) {
+            return Err(Error::AlreadyUsed);
+        }
+        // Receipts are in cents; the token may count smaller units.
+        let amount = receipt.cents as i128 * 10i128.pow(token(&e).decimals() - 2);
+        if receipt.cents == 0 || amount > share {
+            return Err(Error::OverAllowance);
+        }
+        if amount > p.left {
+            return Err(Error::NotEnoughLeft);
+        }
+        let public = public_values(&e, &receipt, &Self::who(e.clone(), pot, who.clone()), &p.terms.company_key);
+        let verifier = VerifierClient::new(&e, &e.storage().instance().get(&Key::Verifier).unwrap());
+        if !matches!(verifier.try_verify(&public, &proof), Ok(Ok(true))) {
+            return Err(Error::BadProof);
+        }
+
+        store.set(&used(p.company.clone()), &());
+        p.left -= amount;
+        store.set(&share_key, &(share - amount));
+        store.set(&Key::Pot(pot), &p);
+        let number: u32 = store.get(&Key::Claims(pot)).unwrap_or(0);
+        store.set(&Key::Claims(pot), &(number + 1));
+        let (state, until) =
+            if amount <= p.terms.per_receipt { (State::Paid, 0) } else { (State::Waiting, now + WAIT) };
+        let Receipt { used, sender, copy, .. } = receipt;
+        let claim = Claim { who: who.clone(), amount, state, until, used, sender, copy };
+        store.set(&Key::Claim(pot, number), &claim);
+        if state == State::Paid {
+            pay(&e, &who, amount);
+        }
+        Claimed { pot, who, number, amount, state }.publish(&e);
+        Ok(number)
     }
     pub fn approve(e: Env, pot: u32, number: u32) -> Result<(), Error> {
-        todo!()
+        let (p, mut claim) = waiting(&e, pot, number)?;
+        p.company.require_auth();
+        if e.ledger().timestamp() >= claim.until {
+            return Err(Error::TooLate);
+        }
+        claim.state = State::Paid;
+        e.storage().persistent().set(&Key::Claim(pot, number), &claim);
+        pay(&e, &claim.who, claim.amount);
+        Ok(())
     }
     pub fn refuse(e: Env, pot: u32, number: u32) -> Result<(), Error> {
-        todo!()
+        let (p, claim) = waiting(&e, pot, number)?;
+        p.company.require_auth();
+        give_back(&e, pot, number, p, claim);
+        Ok(())
     }
     /// Anyone may return a claim the company left waiting too long.
     pub fn expire(e: Env, pot: u32, number: u32) -> Result<(), Error> {
-        todo!()
+        let (p, claim) = waiting(&e, pot, number)?;
+        if e.ledger().timestamp() < claim.until {
+            return Err(Error::StillOpen);
+        }
+        give_back(&e, pot, number, p, claim);
+        Ok(())
     }
     /// Sends the company what is neither paid nor waiting, once the pot has closed.
     pub fn close(e: Env, pot: u32) -> Result<i128, Error> {
-        todo!()
+        let mut p = load(&e, pot)?;
+        p.company.require_auth();
+        if e.ledger().timestamp() < p.closes {
+            return Err(Error::StillOpen);
+        }
+        let left = p.left;
+        p.left = 0;
+        e.storage().persistent().set(&Key::Pot(pot), &p);
+        pay(&e, &p.company, left);
+        Ok(left)
     }
 
     // ---- reading ----

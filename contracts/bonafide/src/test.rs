@@ -45,6 +45,14 @@ const CAFE: &[u8] = include_bytes!("../testdata/cafe.der");
 const FAKE: &[u8] = include_bytes!("../testdata/fake.der");
 const UNMARKED: &[u8] = include_bytes!("../testdata/unmarked.der");
 
+/// Two points of Grumpkin, x then y: its generator, and the key `circuit/`'s own test proof was locked to.
+const KEY_ONE: [[u8; 32]; 2] = [[0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01], [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xcf, 0x13, 0x5e, 0x75, 0x06, 0xa4, 0x5d, 0x63, 0x2d, 0x27, 0x0d, 0x45, 0xf1, 0x18, 0x12, 0x94, 0x83, 0x3f, 0xc4, 0x8d, 0x82, 0x3f, 0x27, 0x2c]];
+const KEY_TWO: [[u8; 32]; 2] = [[0x27, 0xaa, 0x34, 0x8a, 0xab, 0xa2, 0x68, 0x1c, 0x19, 0x8e, 0xdf, 0x32, 0x42, 0xc9, 0x84, 0x43, 0x48, 0xc9, 0xe7, 0x4f, 0x5c, 0x0c, 0x91, 0x90, 0x95, 0xaf, 0x99, 0x87, 0xb6, 0xfa, 0x74, 0xb3], [0x02, 0xdd, 0xaa, 0xd4, 0xf1, 0x80, 0x74, 0x60, 0x19, 0xf2, 0x1c, 0xa2, 0x02, 0x83, 0x9b, 0xcd, 0xfe, 0xfa, 0xce, 0x46, 0x25, 0xd1, 0x5d, 0x20, 0x42, 0x3e, 0xc2, 0x62, 0x77, 0x78, 0x2e, 0xc8]];
+
+fn point(e: &Env, k: [[u8; 32]; 2]) -> BytesN<64> {
+    BytesN::from_array(e, &core::array::from_fn(|i| k[i / 32][i % 32]))
+}
+
 /// One cent in a token with seven decimals.
 const CENT: i128 = 100_000;
 const DAY: u64 = 86_400;
@@ -110,7 +118,7 @@ impl<'a> World<'a> {
             budget: 100_000 * CENT,
             invites: vec![e, invite(e, &key(1)), invite(e, &key(2)), invite(e, &key(3))],
             also_refuses: vec![e],
-            company_key: BytesN::from_array(e, &[1; 64]),
+            company_key: point(e, KEY_ONE),
         }
     }
 
@@ -237,6 +245,30 @@ fn adding_one_by_one_gives_the_same_tree_as_building_it_whole() {
 }
 
 #[test]
+fn only_certified_tills_are_listed_and_only_once() {
+    let w = World::new();
+    let add = |issuer, der: &[u8]| flat(w.c.try_add_till(&issuer, &bytes(&w.e, der)));
+    assert_eq!(add(9, TILL), Err(Error::TillAlreadyListed));
+    assert_eq!(add(9, FAKE), Err(Error::NotFromTheIssuer));
+    assert_eq!(add(8, TILL), Err(Error::NotFromTheIssuer), "another issuer's code");
+    assert_eq!(add(7, TILL), Err(Error::NotFromTheIssuer), "a code nobody holds");
+    assert_eq!(add(9, CAFE), Err(Error::NotFromTheIssuer));
+    assert_eq!(add(9, UNMARKED), Err(Error::NotACertificate));
+    assert_eq!(add(9, b"not a certificate"), Err(Error::NotACertificate));
+    assert_eq!(add(9, &[0; 2049]), Err(Error::NotACertificate));
+    assert_eq!(add(9, &[TILL, &[0]].concat()), Err(Error::NotACertificate));
+    assert_eq!(w.c.tills(), 1);
+
+    assert_eq!(add(8, CAFE), Ok(1));
+    assert_eq!(w.c.tills(), 2);
+    assert_ne!(w.c.root(), BytesN::from_array(&w.e, &ONE_TILL_ROOT));
+    // A proof made before the cafe joined the list still counts.
+    let mut r = w.receipt(w.pot, 100, 1);
+    r.root = BytesN::from_array(&w.e, &ONE_TILL_ROOT);
+    assert_eq!(w.submit(w.pot, &w.ana, &r), Ok(0));
+}
+
+#[test]
 fn no_byte_of_a_certificate_can_change() {
     let w = World::new();
     for at in (0..CAFE.len()).step_by(23).chain(CAFE.len() - 4..CAFE.len()) {
@@ -245,6 +277,20 @@ fn no_byte_of_a_certificate_can_change() {
         assert!(w.c.try_add_till(&8, &bytes(&w.e, &bad)).is_err(), "byte {at}");
     }
     assert_eq!(w.c.tills(), 1);
+}
+
+#[test]
+fn an_empty_list_accepts_nothing() {
+    let w = World::new();
+    let c = BonafideClient::new(&w.e, &w.e.register(Bonafide, (&w.token, &w.verifier, issuers(&w.e))));
+    assert_eq!((c.tills(), c.root()), (0, BytesN::from_array(&w.e, &[0; 32])));
+    let pot = c.open(&w.company, &w.terms());
+    let k = key(1);
+    let message: List<u8> = c.invitation(&pot, &w.ana).iter().collect();
+    c.join(&pot, &w.ana, &invite(&w.e, &k), &BytesN::from_array(&w.e, &k.sign(&message).to_bytes()));
+    let mut r = w.receipt(w.pot, 100, 1);
+    r.root = c.root();
+    assert_eq!(flat(c.try_claim(&pot, &w.ana, &r, &bytes(&w.e, b"ok"))), Err(Error::UnknownList));
 }
 
 #[test]
@@ -258,6 +304,22 @@ fn a_full_list_takes_no_more() {
         store.set(&Key::Tree, &list);
     });
     assert_eq!(w.c.try_add_till(&8, &bytes(&w.e, CAFE)), Err(Ok(Error::ListFull)));
+}
+
+#[test]
+fn tills_and_claims_are_announced() {
+    let w = World::new();
+    let (e, here) = (&w.e, &w.c.address);
+    let index = w.c.add_till(&8, &bytes(e, CAFE));
+    let listed = e.events().all().filter_by_contract(here);
+    let added = TillAdded { index, leaf: w.c.leaf(&index), root: w.c.root() };
+    assert_eq!(listed, [added.to_xdr(e, here)]);
+    for (cents, used, state) in [(100, 1, State::Paid), (BIG, 2, State::Waiting)] {
+        let number = w.claim(cents, used).unwrap();
+        let events = e.events().all().filter_by_contract(here);
+        let claimed = Claimed { pot: w.pot, who: w.ana.clone(), number, amount: cents as i128 * CENT, state };
+        assert_eq!(events, [claimed.to_xdr(e, here)]);
+    }
 }
 
 // ---- opening ----
@@ -316,10 +378,6 @@ fn bad_terms_are_refused_and_move_no_money() {
     assert!(try_open(&|t| t.per_receipt = t.per_person).is_ok());
     assert!(try_open(&|t| t.invites = twenty_one.slice(0..20)).is_ok());
     assert!(try_open(&|t| t.also_refuses = others.slice(0..10)).is_ok());
-    let mut below = [0; 64];
-    below[..32].copy_from_slice(&MODULUS);
-    below[31] -= 1;
-    assert!(try_open(&|t| t.company_key = BytesN::from_array(e, &below)).is_ok());
     w.adds_up();
 }
 
@@ -330,6 +388,22 @@ fn a_trip_cannot_end_more_than_a_year_ahead() {
     assert_eq!(ending(20271220, 20271225), Err(Error::BadTerms));
     assert_eq!(ending(20361223, 20361227), Err(Error::BadTerms));
     assert!(ending(20271220, 20271224).is_ok());
+}
+
+#[test]
+fn a_key_that_would_let_anyone_read_the_copy_is_refused() {
+    let w = World::new();
+    let open = |key: [u8; 64]| flat(w.c.try_open(&w.company, &Terms { company_key: BytesN::from_array(&w.e, &key), ..w.terms() }));
+    let good = point(&w.e, KEY_ONE).to_array();
+    let mut off = good;
+    off[63] ^= 1;
+    let mut only_x = good;
+    only_x[32..].fill(0);
+    for key in [[0; 64], [1; 64], off, only_x] {
+        assert_eq!(open(key), Err(Error::BadTerms));
+    }
+    assert!(open(good).is_ok());
+    assert!(open(point(&w.e, KEY_TWO).to_array()).is_ok());
 }
 
 #[test]
@@ -390,10 +464,287 @@ fn who_is_a_hash_of_the_invitation_below_the_modulus() {
 
 // ---- claiming ----
 
+#[test]
+fn the_verifier_sees_exactly_these_576_bytes() {
+    let w = World::new();
+    let e = &w.e;
+    let mut t = w.terms();
+    t.company_key = point(e, KEY_TWO);
+    let pot = w.c.open(&w.company, &t);
+    w.join(pot, &w.ana, 1);
+    let mut r = w.receipt(pot, 0x0102, 6);
+    r.sender = BytesN::from_array(e, &core::array::from_fn(|i| if i < 32 { 7 } else { 8 }));
+    r.copy = BytesN::from_array(e, &core::array::from_fn(|i| 10 + (i / 32) as u8));
+    w.submit(pot, &w.ana, &r).unwrap();
+    let public: Bytes = e.as_contract(&w.verifier, || e.storage().instance().get(&symbol_short!("public")).unwrap());
+    let seen: List<u8> = public.iter().collect();
+
+    let number = |n: u64| [&[0; 24][..], &n.to_be_bytes()].concat();
+    let mut want = [number(258), number(20261223_000000), number(20261224_235959)].concat();
+    want.extend(w.c.who(&pot, &w.ana).to_array());
+    want.extend(KEY_TWO[0]);
+    want.extend(KEY_TWO[1]);
+    want.extend(ONE_TILL_ROOT);
+    want.push(0);
+    want.extend([6; 31]);
+    want.extend([7; 32]);
+    want.extend([8; 32]);
+    (10..18).for_each(|chunk| want.extend([chunk; 32]));
+    assert_eq!(want.len(), 576);
+    assert_eq!(seen, want);
+}
+
+#[test]
+fn a_small_claim_is_paid_at_once() {
+    let w = World::new();
+    assert_eq!(w.claim(10_000, 1), Ok(0)); // exactly the per-receipt limit
+    w.e.auths().iter().for_each(|(who, _)| assert_eq!(*who, w.ana));
+    let c = w.c.claimed(&w.pot, &0);
+    assert_eq!((c.who.clone(), c.amount, c.state, c.until), (w.ana.clone(), 10_000 * CENT, State::Paid, 0));
+    assert_eq!(c.used, w.receipt(w.pot, 1, 1).used);
+    assert_eq!((w.has(&w.ana), w.c.share(&w.pot, &w.ana)), (10_000 * CENT, 15_000 * CENT));
+    assert_eq!(w.c.pot(&w.pot).left, 90_000 * CENT);
+    w.adds_up();
+}
+
+#[test]
+fn a_receipt_is_paid_once() {
+    let w = World::new();
+    let e = &w.e;
+    w.claim(1_000, 1).unwrap();
+    assert_eq!(w.claim(1_000, 1), Err(Error::AlreadyUsed));
+    assert_eq!(w.claim(900, 1), Err(Error::AlreadyUsed), "the code counts, not the amount");
+
+    // another person, and another pot of the same company
+    let bob = Address::generate(e);
+    w.join(w.pot, &bob, 2);
+    assert_eq!(w.submit(w.pot, &bob, &w.receipt(w.pot, 1_000, 1)), Err(Error::AlreadyUsed));
+    let second = w.c.open(&w.company, &w.terms());
+    w.join(second, &bob, 2);
+    assert_eq!(w.submit(second, &bob, &w.receipt(second, 1_000, 1)), Err(Error::AlreadyUsed));
+
+    // another company that lists the first among others
+    let (rival, stranger) = (Address::generate(e), Address::generate(e));
+    for who in [&rival, &stranger] {
+        StellarAssetClient::new(e, &w.token).mint(who, &(100_000 * CENT));
+    }
+    let mut t = w.terms();
+    t.also_refuses = vec![e, stranger.clone(), w.company.clone()];
+    let listing = w.c.open(&rival, &t);
+    w.join(listing, &bob, 1);
+    assert_eq!(w.submit(listing, &bob, &w.receipt(listing, 1_000, 1)), Err(Error::AlreadyUsed));
+
+    // one that does not list it pays: a stranger must not be able to burn somebody's receipt
+    let apart = w.c.open(&stranger, &w.terms());
+    w.join(apart, &bob, 1);
+    assert_eq!(w.submit(apart, &bob, &w.receipt(apart, 1_000, 1)), Ok(0));
+    w.adds_up();
+}
+
+#[test]
+fn a_receipt_has_no_second_name() {
+    let w = World::new();
+    let e = &w.e;
+    // Put `value` in the k-th of the eleven numbers a claimer chooses.
+    let with = |k: usize, value: &[u8; 32]| {
+        let mut r = w.receipt(w.pot, 1, 100 + k as u8);
+        match k {
+            0 => r.used = BytesN::from_array(e, value),
+            1 | 2 => {
+                let mut b = r.sender.to_array();
+                b[32 * (k - 1)..][..32].copy_from_slice(value);
+                r.sender = BytesN::from_array(e, &b);
+            }
+            _ => {
+                let mut b = r.copy.to_array();
+                b[32 * (k - 3)..][..32].copy_from_slice(value);
+                r.copy = BytesN::from_array(e, &b);
+            }
+        }
+        w.submit(w.pot, &w.ana, &r)
+    };
+    let mut below = MODULUS;
+    below[31] -= 1;
+    for k in 0..11 {
+        assert_eq!(with(k, &MODULUS), Err(Error::BadNumber), "number {k}");
+        assert_eq!(with(k, &[0xff; 32]), Err(Error::BadNumber), "number {k}");
+    }
+    for k in 0..11 {
+        assert!(with(k, &below).is_ok(), "number {k}"); // k = 0 uses up `below` as a code; the others have their own
+    }
+
+    // The cheat itself: the same receipt as used and as used + modulus, which the proof cannot tell apart.
+    let mut r = w.receipt(w.pot, 1, 7);
+    w.submit(w.pot, &w.ana, &r).unwrap();
+    let mut again = r.used.to_array();
+    let mut carry = 0;
+    for i in (0..32).rev() {
+        let sum = again[i] as u16 + MODULUS[i] as u16 + carry;
+        (again[i], carry) = (sum as u8, sum >> 8);
+    }
+    assert_eq!(carry, 0);
+    r.used = BytesN::from_array(e, &again);
+    assert_eq!(w.submit(w.pot, &w.ana, &r), Err(Error::BadNumber));
+    w.adds_up();
+}
+
+#[test]
+fn claims_are_checked_in_the_order_given() {
+    let w = World::new();
+    let e = &w.e;
+    let stranger = Address::generate(e);
+    w.claim(1_000, 1).unwrap(); // code 1 is now used
+    let mut t = w.terms();
+    t.budget = 500 * CENT;
+    let small = w.c.open(&w.company, &t);
+    w.join(small, &w.ana, 1);
+    let good = w.receipt(small, 100, 2);
+
+    // Wrong in every way; then put right one at a time.
+    let mut r = good.clone();
+    r.from += 1;
+    r.root = BytesN::from_array(e, &[9; 32]);
+    r.sender = BytesN::from_array(e, &[0xff; 64]);
+    r.used = w.receipt(small, 1, 1).used;
+    r.cents = 30_000;
+    let proof = bytes(e, b"no");
+    let claim = |pot, who: &Address, r: &Receipt| flat(w.c.try_claim(&pot, who, r, &proof));
+    assert_eq!(claim(9, &stranger, &r), Err(Error::NoSuchPot));
+    assert_eq!(claim(small, &stranger, &r), Err(Error::NotJoined));
+    assert_eq!(claim(small, &w.ana, &r), Err(Error::NotRecent));
+    r.from = good.from;
+    assert_eq!(claim(small, &w.ana, &r), Err(Error::UnknownList));
+    r.root = good.root.clone();
+    assert_eq!(claim(small, &w.ana, &r), Err(Error::BadNumber));
+    r.sender = good.sender.clone();
+    assert_eq!(claim(small, &w.ana, &r), Err(Error::AlreadyUsed));
+    r.used = good.used.clone();
+    assert_eq!(claim(small, &w.ana, &r), Err(Error::OverAllowance));
+    r.cents = 600;
+    assert_eq!(claim(small, &w.ana, &r), Err(Error::NotEnoughLeft));
+    r.cents = 500;
+    assert_eq!(claim(small, &w.ana, &r), Err(Error::BadProof));
+    w.at(CLOSES);
+    assert_eq!(claim(small, &stranger, &r), Err(Error::Closed));
+    w.adds_up();
+}
+
+#[test]
+fn the_dates_must_be_today_s_window() {
+    let w = World::new();
+    let r = w.receipt(w.pot, 100, 1);
+    assert_eq!((r.from, r.to), (20261223_000000, 20261224_235959));
+    for (from, to) in [(r.from - 1, r.to), (r.from + 1, r.to), (r.from, r.to - 1), (r.from, r.to + 1), (0, u64::MAX)] {
+        let wrong = Receipt { from, to, ..r.clone() };
+        assert_eq!(w.submit(w.pot, &w.ana, &wrong), Err(Error::NotRecent));
+    }
+    // two days on, yesterday's proof no longer fits
+    w.at(NOON + 2 * DAY);
+    assert_eq!(w.c.window(&w.pot), (20261224_000000, 20261226_235959));
+    assert_eq!(w.submit(w.pot, &w.ana, &r), Err(Error::NotRecent));
+    // the last moment a claim is taken: the end of the second day after the trip
+    w.at(CLOSES - 1);
+    assert_eq!(w.c.window(&w.pot), (20261227_000000, 20261227_235959));
+    assert_eq!(w.claim(100, 2), Ok(0));
+    w.at(CLOSES);
+    assert_eq!(w.c.try_window(&w.pot), Err(Ok(Error::Closed)));
+    assert_eq!(w.submit(w.pot, &w.ana, &r), Err(Error::Closed));
+    // before the trip
+    let mut t = w.terms();
+    (t.first, t.last) = (20270110, 20270112);
+    let later = w.c.open(&w.company, &t);
+    assert_eq!(w.c.try_window(&later), Err(Ok(Error::NotRecent)));
+    assert_eq!(w.c.try_window(&9), Err(Ok(Error::NoSuchPot)));
+}
+
+#[test]
+fn only_those_who_joined_may_claim_and_only_for_themselves() {
+    let w = World::new();
+    let thief = Address::generate(&w.e);
+    let r = w.receipt(w.pot, 100, 1);
+    assert_eq!(w.submit(w.pot, &thief, &r), Err(Error::NotJoined));
+    let second = w.c.open(&w.company, &w.terms());
+    assert_eq!(w.submit(second, &w.ana, &r), Err(Error::NotJoined), "joined one pot is not joined all");
+    // Ana's name without Ana
+    let (e, proof) = (&w.e, bytes(&w.e, b"ok"));
+    e.set_auths(&[]);
+    assert!(w.c.try_claim(&w.pot, &w.ana, &r, &proof).is_err());
+    let args: Vec<Val> = (w.pot, &w.ana, &r, &proof).into_val(e);
+    let invoke = MockAuthInvoke { contract: &w.c.address, fn_name: "claim", args, sub_invokes: &[] };
+    let auths = [MockAuth { address: &thief, invoke: &invoke }];
+    let by_thief = w.c.mock_auths(&auths);
+    assert!(by_thief.try_claim(&w.pot, &w.ana, &r, &proof).is_err());
+    assert_eq!(w.c.claims(&w.pot), 0);
+    let auths = [MockAuth { address: &w.ana, invoke: &invoke }];
+    let by_ana = w.c.mock_auths(&auths);
+    assert!(by_ana.try_claim(&w.pot, &w.ana, &r, &proof).is_ok());
+}
+
+#[test]
+fn a_bad_proof_changes_nothing() {
+    let w = World::new();
+    let r = w.receipt(w.pot, 100, 1);
+    for proof in [&b"no"[..], b"trap", b""] {
+        let got = flat(w.c.try_claim(&w.pot, &w.ana, &r, &bytes(&w.e, proof)));
+        assert_eq!(got, Err(Error::BadProof));
+    }
+    assert_eq!((w.c.claims(&w.pot), w.c.share(&w.pot, &w.ana), w.has(&w.ana)), (0, 25_000 * CENT, 0));
+    assert_eq!(w.c.pot(&w.pot).left, 100_000 * CENT);
+    assert_eq!(w.submit(w.pot, &w.ana, &r), Ok(0));
+}
+
+#[test]
+fn nobody_gets_more_than_their_share() {
+    let w = World::new();
+    assert_eq!(w.claim(0, 1), Err(Error::OverAllowance));
+    assert_eq!(w.claim(25_001, 1), Err(Error::OverAllowance));
+    assert_eq!(w.claim(u64::MAX, 1), Err(Error::OverAllowance));
+    w.claim(10_000, 1).unwrap();
+    w.claim(10_001, 2).unwrap(); // waiting money counts too
+    assert_eq!(w.claim(5_000, 3), Err(Error::OverAllowance));
+    w.claim(4_999, 3).unwrap();
+    assert_eq!(w.c.share(&w.pot, &w.ana), 0);
+    assert_eq!(w.claim(1, 4), Err(Error::OverAllowance));
+    // a share of nothing is still joined: the same address cannot join again for a new one
+    let k = key(2);
+    let again = w.c.try_join(&w.pot, &w.ana, &invite(&w.e, &k), &w.sign(w.pot, &w.ana, &k));
+    assert_eq!(again, Err(Ok(Error::BadInvite)));
+    w.adds_up();
+}
+
+#[test]
+fn nobody_gets_more_than_the_pot_holds() {
+    let w = World::new();
+    let mut t = w.terms();
+    t.budget = 150 * CENT;
+    let pot = w.c.open(&w.company, &t);
+    let bob = Address::generate(&w.e);
+    w.join(pot, &w.ana, 1);
+    w.join(pot, &bob, 2);
+    w.submit(pot, &w.ana, &w.receipt(pot, 100, 1)).unwrap();
+    assert_eq!(w.submit(pot, &bob, &w.receipt(pot, 51, 2)), Err(Error::NotEnoughLeft));
+    assert_eq!(w.submit(pot, &bob, &w.receipt(pot, 50, 2)), Ok(1));
+    assert_eq!(w.submit(pot, &bob, &w.receipt(pot, 1, 3)), Err(Error::NotEnoughLeft));
+    assert_eq!(w.c.pot(&pot).left, 0);
+    w.adds_up();
+}
+
 // ---- claims that wait ----
 
 const BIG: u64 = 10_001;
 const AMOUNT: i128 = BIG as i128 * CENT;
+
+#[test]
+fn over_the_limit_waits_for_the_company() {
+    let w = World::new();
+    assert_eq!(w.claim(BIG, 1), Ok(0));
+    let c = w.c.claimed(&w.pot, &0);
+    assert_eq!((c.state, c.amount, c.until), (State::Waiting, AMOUNT, NOON + 7 * DAY));
+    assert_eq!((w.has(&w.ana), w.c.pot(&w.pot).left), (0, 100_000 * CENT - AMOUNT));
+    assert_eq!(w.claim(BIG, 1), Err(Error::AlreadyUsed), "waiting already counts as used");
+    assert_eq!(w.c.try_expire(&w.pot, &0), Err(Ok(Error::StillOpen)));
+    w.adds_up();
+}
 
 /// Once answered, no second answer of any kind, at any time.
 fn settled(w: &World, state: State) {
@@ -407,6 +758,166 @@ fn settled(w: &World, state: State) {
     assert_eq!(w.state(0), state);
     assert_eq!((w.has(&w.ana), w.c.pot(&w.pot).left, w.c.share(&w.pot, &w.ana)), before);
     w.adds_up();
+}
+
+#[test]
+fn approved_is_paid_up_to_the_last_second_and_stays_paid() {
+    let w = World::new();
+    w.claim(BIG, 1).unwrap();
+    w.at(NOON + 7 * DAY - 1);
+    assert_eq!(w.c.try_expire(&w.pot, &0), Err(Ok(Error::StillOpen)));
+    w.c.approve(&w.pot, &0);
+    assert_eq!(w.has(&w.ana), AMOUNT);
+    settled(&w, State::Paid);
+}
+
+#[test]
+fn too_late_to_approve_but_not_to_refuse() {
+    let w = World::new();
+    w.claim(BIG, 1).unwrap();
+    w.at(NOON + 7 * DAY);
+    assert_eq!(w.c.try_approve(&w.pot, &0), Err(Ok(Error::TooLate)));
+    w.adds_up();
+    w.c.refuse(&w.pot, &0);
+    settled(&w, State::Returned);
+    assert_eq!((w.has(&w.ana), w.c.share(&w.pot, &w.ana)), (0, 25_000 * CENT));
+}
+
+#[test]
+fn refused_and_expired_claims_give_the_money_and_the_receipt_back() {
+    for expire in [false, true] {
+        let w = World::new();
+        w.claim(BIG, 1).unwrap();
+        if expire {
+            w.at(NOON + 7 * DAY); // the pot has closed by now; waiting claims can still be answered
+            w.e.set_auths(&[]); // anyone may
+            w.c.expire(&w.pot, &0);
+            w.e.mock_all_auths();
+            w.at(NOON);
+        } else {
+            w.c.refuse(&w.pot, &0);
+        }
+        assert_eq!((w.c.pot(&w.pot).left, w.c.share(&w.pot, &w.ana)), (100_000 * CENT, 25_000 * CENT));
+        assert_eq!(w.has(&w.ana), 0);
+        settled(&w, State::Returned);
+        // the same receipt may be claimed again, and is then used again
+        w.at(NOON);
+        assert_eq!(w.claim(BIG, 1), Ok(1));
+        assert_eq!(w.claim(BIG, 1), Err(Error::AlreadyUsed));
+        assert_eq!(w.state(0), State::Returned, "the old claim cannot be answered for the new one");
+        assert_eq!(w.c.try_refuse(&w.pot, &0), Err(Ok(Error::NothingWaiting)));
+        w.adds_up();
+    }
+}
+
+#[test]
+fn there_is_nothing_waiting_where_nothing_was_claimed() {
+    let w = World::new();
+    w.claim(100, 1).unwrap(); // paid at once
+    for number in [0, 1, u32::MAX] {
+        assert_eq!(w.c.try_approve(&w.pot, &number), Err(Ok(Error::NothingWaiting)));
+        assert_eq!(w.c.try_refuse(&w.pot, &number), Err(Ok(Error::NothingWaiting)));
+        assert_eq!(w.c.try_expire(&w.pot, &number), Err(Ok(Error::NothingWaiting)));
+    }
+    assert_eq!(w.c.try_approve(&9, &0), Err(Ok(Error::NoSuchPot)));
+    assert_eq!(flat(w.c.try_claimed(&w.pot, &1)).err(), Some(Error::NothingWaiting));
+    assert_eq!(flat(w.c.try_claimed(&9, &0)).err(), Some(Error::NoSuchPot));
+    w.adds_up();
+}
+
+#[test]
+fn only_the_company_approves_refuses_and_closes() {
+    let w = World::new();
+    w.claim(BIG, 1).unwrap();
+    let e = &w.e;
+    e.set_auths(&[]);
+    assert!(w.c.try_approve(&w.pot, &0).is_err());
+    assert!(w.c.try_refuse(&w.pot, &0).is_err());
+    assert!(w.c.try_open(&w.company, &w.terms()).is_err());
+    // the claimer and a stranger, each signing for themselves
+    for who in [w.ana.clone(), Address::generate(e)] {
+        for name in ["approve", "refuse", "close"] {
+            w.at(if name == "close" { CLOSES } else { NOON });
+            let args: Vec<Val> = if name == "close" { (w.pot,).into_val(e) } else { (w.pot, 0u32).into_val(e) };
+            let invoke = MockAuthInvoke { contract: &w.c.address, fn_name: name, args, sub_invokes: &[] };
+            let auths = [MockAuth { address: &who, invoke: &invoke }];
+            let as_them = w.c.mock_auths(&auths);
+            match name {
+                "approve" => assert!(as_them.try_approve(&w.pot, &0).is_err()),
+                "refuse" => assert!(as_them.try_refuse(&w.pot, &0).is_err()),
+                _ => assert!(as_them.try_close(&w.pot).is_err()),
+            }
+        }
+    }
+    assert_eq!((w.state(0), w.has(&w.ana), w.c.pot(&w.pot).left), (State::Waiting, 0, 100_000 * CENT - AMOUNT));
+    w.adds_up();
+
+    // and each records that it was the company that signed
+    let signed_by_company = |name: &str| {
+        let auths = w.e.auths();
+        assert_eq!(auths.len(), 1, "{name}");
+        let (who, tree) = &auths[0];
+        assert_eq!(*who, w.company, "{name}");
+        let AuthorizedFunction::Contract((contract, function, _)) = &tree.function else { panic!("{name}") };
+        assert_eq!((contract, function), (&w.c.address, &Symbol::new(&w.e, name)));
+        tree.sub_invocations.len()
+    };
+    e.mock_all_auths();
+    w.at(NOON);
+    w.c.approve(&w.pot, &0);
+    assert_eq!(signed_by_company("approve"), 0);
+    w.claim(BIG, 2).unwrap();
+    w.c.refuse(&w.pot, &1);
+    assert_eq!(signed_by_company("refuse"), 0);
+    w.c.open(&w.company, &w.terms());
+    assert_eq!(signed_by_company("open"), 1, "the budget transfer is signed with it");
+    w.at(CLOSES);
+    w.c.close(&w.pot);
+    assert_eq!(signed_by_company("close"), 0);
+}
+
+#[test]
+fn closing_returns_what_is_left_once_the_pot_has_closed() {
+    let w = World::new();
+    w.claim(100, 1).unwrap();
+    let before = w.has(&w.company);
+    w.at(CLOSES - 1);
+    assert_eq!(w.c.try_close(&w.pot), Err(Ok(Error::StillOpen)));
+    w.at(CLOSES);
+    assert_eq!(w.c.close(&w.pot), 99_900 * CENT);
+    assert_eq!(w.has(&w.company), before + 99_900 * CENT);
+    assert_eq!(w.c.pot(&w.pot).left, 0);
+    assert_eq!(w.c.close(&w.pot), 0);
+    assert_eq!(w.has(&w.company), before + 99_900 * CENT);
+    assert_eq!(w.c.try_close(&9), Err(Ok(Error::NoSuchPot)));
+    w.adds_up();
+}
+
+#[test]
+fn closing_leaves_waiting_money_until_it_is_answered() {
+    let w = World::new();
+    w.at(CLOSES - DAY);
+    w.claim(BIG, 1).unwrap(); // to be approved
+    w.claim(10_500, 2).unwrap(); // to be refused
+    let other = w.c.open(&w.company, &{
+        let mut t = w.terms();
+        t.last = 20261229;
+        t
+    });
+    w.at(CLOSES);
+    let before = w.has(&w.company);
+    assert_eq!(w.c.close(&w.pot), 100_000 * CENT - AMOUNT - 10_500 * CENT);
+    w.adds_up();
+    w.c.approve(&w.pot, &0);
+    assert_eq!(w.has(&w.ana), AMOUNT);
+    w.adds_up();
+    w.c.refuse(&w.pot, &1);
+    assert_eq!(w.c.pot(&w.pot).left, 10_500 * CENT);
+    w.adds_up();
+    assert_eq!(w.c.close(&w.pot), 10_500 * CENT);
+    assert_eq!(w.has(&w.company), before + 100_000 * CENT - AMOUNT);
+    // the other pot's money was never touched
+    assert_eq!((w.c.pot(&other).left, w.has(&w.c.address)), (100_000 * CENT, 100_000 * CENT));
 }
 
 // ---- the calendar ----
@@ -501,3 +1012,80 @@ mod forward {
     }
 }
 
+/// `stellar contract build && cargo test -p bonafide measure -- --ignored --nocapture`
+#[test]
+#[ignore = "needs the built wasm"]
+fn measure() {
+    let wasm = |name: &str| {
+        let path = std::format!("{}/../../target/wasm32v1-none/release/{name}.wasm", env!("CARGO_MANIFEST_DIR"));
+        std::fs::read(path).expect("run `stellar contract build` first")
+    };
+    let e = Env::default(); // mainnet limits are enforced: going over panics
+    e.mock_all_auths();
+    e.ledger().set_timestamp(NOON);
+    let show = |what: &str| {
+        let r = e.cost_estimate().resources();
+        std::println!(
+            "{what}: {} instructions, {} bytes of memory, {} entries written ({} bytes), {} read",
+            r.instructions,
+            r.mem_bytes,
+            r.write_entries,
+            r.write_bytes,
+            r.memory_read_entries + r.disk_read_entries,
+        );
+    };
+    let token = e.register_stellar_asset_contract_v2(Address::generate(&e)).address();
+    let real = e.register(wasm("verifier").as_slice(), ());
+    let verifier = e.register(forward::Forward, (&real,));
+    let contract = wasm("bonafide");
+    std::println!("bonafide.wasm: {} bytes", contract.len());
+    let c = BonafideClient::new(&e, &e.register(contract.as_slice(), (&token, &verifier, issuers(&e))));
+    c.add_till(&9, &bytes(&e, TILL));
+    show("add_till, first, exponent 65537");
+    c.add_till(&8, &bytes(&e, CAFE));
+    show("add_till, second, exponent 3");
+
+    // the largest pot the rules allow
+    let company = Address::generate(&e);
+    StellarAssetClient::new(&e, &token).mint(&company, &(100_000 * CENT));
+    let mut invites = vec![&e];
+    (1..=20).for_each(|i| invites.push_back(invite(&e, &key(i))));
+    let mut also_refuses = vec![&e];
+    (0..10).for_each(|_| also_refuses.push_back(Address::generate(&e)));
+    let pot = c.open(
+        &company,
+        &Terms {
+            first: 20261223,
+            last: 20261227,
+            per_receipt: 100 * CENT,
+            per_person: 1_000 * CENT,
+            budget: 100_000 * CENT,
+            invites,
+            also_refuses,
+            company_key: BytesN::from_array(&e, &[1; 64]),
+        },
+    );
+    show("open");
+    let ana = Address::generate(&e);
+    let message: List<u8> = c.invitation(&pot, &ana).iter().collect();
+    c.join(&pot, &ana, &invite(&e, &key(1)), &BytesN::from_array(&e, &key(1).sign(&message).to_bytes()));
+    show("join");
+
+    let proof = bytes(&e, include_bytes!("../../verifier/testdata/proof"));
+    let (from, to) = c.window(&pot);
+    for (cents, used, what) in [(100, 1, "claim, paid"), (101, 2, "claim, waiting")] {
+        let r = Receipt {
+            cents,
+            from,
+            to,
+            root: c.root(),
+            used: BytesN::from_array(&e, &[used; 32]),
+            sender: BytesN::from_array(&e, &[2; 64]),
+            copy: BytesN::from_array(&e, &[3; 256]),
+        };
+        c.claim(&pot, &ana, &r, &proof);
+        show(what);
+    }
+    c.approve(&pot, &1);
+    show("approve");
+}
