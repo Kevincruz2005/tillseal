@@ -279,7 +279,7 @@ action("adviser", async (box) => {
     picture(receiptPaper(r)),
     el("h3", {}, "With the adviser's key"),
     rows([
-      ["Till", r.till], ["Receipt", r.number], ["Time", r.time.replace("T", " ")], ["Bill", cents(r.cents)],
+      ["Till", r.till], ["Receipt", r.number], ["Time", r.time.replace("T", " ")], ["Bill", `€${(Number(r.cents) / 100).toFixed(2)}`],
       ["Paid", money(claim.amount)], ["Card number", el("code", {}, short(hex(owner)))],
     ]),
     el("p", {}, `With any other key, the company's included: ${other}.`),

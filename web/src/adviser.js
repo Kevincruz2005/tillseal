@@ -5,6 +5,7 @@ import { $, day, el, hex, money, onPress, ready, toldText } from "./ui.js";
 
 const KEY = "tillseal.adviser"; // the secret, 0x…
 const cents = (n) => money(chain.unitsFromCents(n));
+const euro = (n) => `€${(Number(n) / 100).toFixed(2)}`; // the bill was paid in euro, not test money
 let secret;
 
 async function show() {
@@ -53,7 +54,7 @@ onPress($("#open"), $("#open-out"), async (box) => {
         el("table", { className: "receipts" },
           el("thead", {}, el("tr", {}, ...columns.map((name) => el("th", { scope: "col" }, name)))),
           el("tbody", {}, ...lunches.map(({ claim, receipt: r }) =>
-            el("tr", {}, ...[day(claim.day), money(claim.amount), cents(r.cents), r.till, r.number, r.time.slice(11, 16)].map((v) => el("td", {}, v))))))),
+            el("tr", {}, ...[day(claim.day), money(claim.amount), euro(r.cents), r.till, r.number, r.time.slice(11, 16)].map((v) => el("td", {}, v))))))),
       el("p", {}, el("strong", {}, `Total: ${money(sum)}.`), told ? ` The worker told payroll ${toldText(told, closes)}.` : " The worker has sent no total yet."),
     );
   }));
