@@ -23,7 +23,8 @@ const tills = Array.from({ length: 20 }, (_, i) => {
   const signed = seq(tlv(0xa0, hex("020102")), tlv(0x02, hex(serial)), RSA_SHA256, name("PRACTICE ISSUER, NOT REAL"), seq(day(26), day(31)),
     name("PRACTICE TILL, NOT REAL"), publicKey.export({ type: "spki", format: "der" }), tlv(0xa3, seq(seq(TILL_MARK, tlv(0x04, tlv(0x0c, Buffer.from("PRACTICE")))))));
   const certificate = seq(signed, RSA_SHA256, tlv(0x03, [0], createSign("sha256").update(signed).sign(issuer.privateKey)));
-  return { id, issuer: code, serial, certificate: certificate.toString("base64"), privateKey: privateKey.export({ format: "jwk" }) };
+  // The first 14 sell meals, four sell groceries, two sell neither and so are never listed.
+  return { id, issuer: code, serial, kind: i < 14 ? 1 : i < 18 ? 2 : 0, certificate: certificate.toString("base64"), privateKey: privateKey.export({ format: "jwk" }) };
 });
 
 const modulus = Buffer.from(issuer.publicKey.export({ format: "jwk" }).n, "base64url").toString("hex");

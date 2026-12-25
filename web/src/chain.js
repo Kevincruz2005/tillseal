@@ -13,22 +13,24 @@ export const PLAIN = {
   1: "This is not a till certificate.",
   2: "The certificate was not signed by a certificate issuer this contract trusts.",
   3: "This till is already on the list.",
-  4: "The till list is full.",
-  5: "These trip terms are not allowed.",
-  6: "There is no trip with this number.",
-  7: "The trip is closed to claims.",
-  8: "This link is not valid for this trip, or it was already used.",
-  9: "This wallet has not joined the trip.",
-  10: "The purchase is too old or outside the trip: only today and the two days before count.",
+  4: "A list is full.",
+  5: "These terms are not allowed.",
+  6: "There is no pot with this number.",
+  7: "This pot is closed to new lunches.",
+  8: "This link is not valid for this pot, or it was already used.",
+  9: "This person already has a card in this pot.",
+  10: "The receipt is too old or outside the dates: only today and the two days before count.",
   11: "The proof was made against a till list this contract never had.",
   12: "A number in the claim is out of range.",
   13: "This receipt was already used.",
-  14: "The amount is more than this person may still claim.",
-  15: "The pot does not have that much money left.",
+  14: "This person already had lunch money for that day.",
+  15: "The pot does not have that much money.",
   16: "The proof does not fit the claim.",
-  17: "No claim is waiting under this number.",
-  18: "Too late: the 7 days to answer are over.",
-  19: "Too early: this is not possible yet.",
+  17: "This card was already spent: refresh it and try again.",
+  18: "The proof was made against a card list this pot never had.",
+  19: "Too early: the pot has not closed yet.",
+  20: "The company marked that day as a day off.",
+  21: "A till sells either meals (1) or groceries (2).",
 };
 
 export class Refused extends Error {
@@ -95,8 +97,8 @@ export const read = async (id, fn, args) => value((await build(id, fn, args)).re
 /** Sends a call that needs only this account's signature. */
 export function invoke(id, fn, args, keypair) {
   return inTurn(keypair.publicKey(), async () => {
-    // Pot and claim numbers are counted on chain: if someone else takes ours after the simulation, the transaction
-    // fails and changes nothing. A fresh simulation gets the next number, or raises the real refusal.
+    // Pot, claim and card places are counted on chain: if someone else takes ours after the simulation, the transaction
+    // fails and changes nothing. A fresh simulation gets the next one, or raises the real refusal. The proof stays good.
     for (let tries = 1; ; tries++) {
       const at = await build(id, fn, args, keypair);
       const sent = await at.signAndSend();
@@ -104,7 +106,7 @@ export function invoke(id, fn, args, keypair) {
       const status = sent.getTransactionResponse?.status;
       if (status === "SUCCESS") return { hash, value: value(sent.result) };
       // Only a confirmed failure is sent again: an unconfirmed one may still go through.
-      if (status !== "FAILED" || tries === 3) throw Object.assign(new Error(`Transaction ${status ?? "not confirmed"}.`), { hash });
+      if (status !== "FAILED" || tries === 5) throw Object.assign(new Error(`Transaction ${status ?? "not confirmed"}.`), { hash });
     }
   });
 }
@@ -218,60 +220,116 @@ export async function newAccount({ money = false } = {}) {
   return keypair;
 }
 
+/** A new account with fee money and nothing else: what sends a lunch or a card, so that nothing links two of them. */
+export async function sender() {
+  const keypair = Keypair.random();
+  await friendbot(keypair);
+  return keypair;
+}
+
 export const balance = (address, kind = "practice") => read(tokenId(kind), "balance", { id: address });
 
-// ---- tills and claims ----
+// ---- the lists ----
 
-export async function leaves(id) {
-  const count = Number(await read(id, "tills"));
-  const all = [];
-  // shortcut: one simulation per till; read the ledger entries in batches once the list grows.
-  for (let from = 0; from < count; from += 10) {
-    const some = Array.from({ length: Math.min(10, count - from) }, (_, i) => read(id, "leaf", { index: from + i }));
-    all.push(...(await Promise.all(some)));
+/** `count` entries stored as `name(...first, index)`, read from the ledger itself, 100 to a request. */
+async function list(id, name, first, count) {
+  const u32 = (n) => xdr.ScVal.scvU32(n);
+  const keys = Array.from({ length: count }, (_, i) => xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
+    contract: scContract(id),
+    key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(name), ...first.map(u32), u32(i)]),
+    durability: xdr.ContractDataDurability.persistent,
+  })));
+  const found = new Map();
+  for (let at = 0; at < keys.length; at += 100) {
+    const { entries } = await server().getLedgerEntries(...keys.slice(at, at + 100));
+    for (const e of entries) {
+      const { key, val } = e.val.contractData;
+      found.set(scValToNative(key).at(-1), scValToNative(val));
+    }
   }
-  return all;
+  if (found.size !== count) throw new Error(`could read only ${found.size} of ${count} list entries`);
+  return Array.from({ length: count }, (_, i) => found.get(i));
 }
 
-/** Adds the till to the public list unless it is there already. */
-export async function ensureTill(id, issuer, certificate, keypair) {
+export const tillLeaves = async (id) => list(id, "Leaf", [], Number(await read(id, "tills")));
+export const cardLeaves = async (id, pot) => list(id, "Card", [pot], Number(await read(id, "cards", { pot })));
+
+/** Lists the till as selling meals (1) or groceries (2), unless it is listed already. `operator` must sign. */
+export async function ensureTill(id, issuer, certificate, kind, operator) {
   try {
-    await invoke(id, "add_till", { issuer, certificate }, keypair);
+    await invoke(id, "add_till", { issuer, certificate, kind }, operator);
   } catch (error) {
-    if (error.code === 3) return;
-    // Someone else may have added it between our simulation and our transaction.
-    const listed = await build(id, "add_till", { issuer, certificate }, keypair).then(() => false, (e) => e.code === 3);
-    if (!listed) throw error;
+    if (error.code !== 3) throw error;
   }
 }
 
-/** Makes the proof on this device and returns the arguments of `claim`. */
-export async function proveClaim({ id, pot, who, qr, certificate, issuer }) {
-  const { prove } = await import("./prover/index.js");
-  const [[from, to], whoBytes, list, { terms }] = await Promise.all([
-    read(id, "window", { pot }),
-    read(id, "who", { pot, who }),
-    leaves(id),
-    read(id, "pot", { pot }),
-  ]);
-  const time = BigInt(parseReceipt(qr).time.replace(/\D/g, ""));
-  if (time < from || time > to) throw new Error(PLAIN[10]);
-  return proofArgs(pot, who, await prove({ qr, certificate, issuer, leaves: list, company: terms.company_key, who: whoBytes, from, to }), from, to);
+// ---- the worker's card ----
+// `kit` is a proving session from prover/index.js; `worker` is the secret that never leaves the device.
+
+/** Takes up an invite link's secret key: gives the worker an empty card. */
+export async function joinPot({ kit, id, pot, worker, invite }) {
+  const { owner, salt } = await kit.joining(worker);
+  const message = await read(id, "invitation", { pot, owner, salt });
+  const args = { pot, invite: invite.rawPublicKey(), signature: invite.sign(Buffer.from(message)), owner, salt };
+  return invoke(id, "join", args, await sender());
 }
 
-export const proofArgs = (pot, who, out, from, to) => ({
+/** The card as it is now: how often it was used, this year's total and what is on it. */
+export const cardState = ({ kit, id, pot, worker }) => kit.state(worker, (code) => read(id, "spent", { pot, code }));
+
+/** Makes a lunch proof on this device and returns the arguments of `claim`. */
+export async function proveLunch({ kit, id, pot, worker, qr, certificate, issuer, card }) {
+  const [[from, to], { terms }, scope, tills, cards, state] = await Promise.all([
+    read(id, "window", { pot }),
+    read(id, "pot", { pot }),
+    read(id, "scope", { pot }),
+    tillLeaves(id),
+    cardLeaves(id, pot),
+    card ?? cardState({ kit, id, pot, worker }),
+  ]);
+  const day = Number(parseReceipt(qr).time.slice(0, 10).replaceAll("-", ""));
+  if (day < from || day > to) throw new Error(PLAIN[10]);
+  if (terms.days_off.includes(day)) throw new Error(PLAIN[20]);
+  const out = await kit.lunch({
+    worker, card: state, qr, certificate, issuer, tills, cards, adviser: terms.adviser_key, scope,
+    meal: terms.meal, grocery: terms.grocery,
+  });
+  return lunchArgs(pot, out);
+}
+
+export const lunchArgs = (pot, out) => ({
   pot,
-  who,
-  receipt: { cents: out.cents, from, to, root: out.root, used: out.used, sender: out.sender, copy: out.copy },
+  lunch: {
+    cents: out.amount,
+    day: Number(out.day),
+    till_root: out.tillRoot,
+    used: out.used,
+    sender: out.sender,
+    copy: out.copy,
+    card_root: out.cardRoot,
+    spent: out.spent,
+    card: out.newCard,
+    day_code: out.dayCode,
+  },
   proof: out.proof,
 });
+
+/** Makes the proof for a cash-out of `cents` to `to`, or with `report` for telling payroll the year's total. */
+export async function proveSpend({ kit, id, pot, worker, to, cents = 0n, report = false }) {
+  const [payee, scope, cards, card] = await Promise.all([
+    read(id, "payee", { pot, to }), read(id, "scope", { pot }), cardLeaves(id, pot), cardState({ kit, id, pot, worker }),
+  ]);
+  const out = await kit.spend({ worker, card, cards, amount: cents, to: payee, scope, report });
+  const change = { cents, card_root: out.cardRoot, spent: out.spent, card: out.newCard, owner: out.owner, total: out.total };
+  return { pot, to, change, proof: out.proof };
+}
 
 export async function claims(id, pot) {
   const count = Number(await read(id, "claims", { pot }));
   return Promise.all(Array.from({ length: count }, async (_, number) => ({ number, ...(await read(id, "claimed", { pot, number })) })));
 }
 
-// ---- the traveller's passkey wallet ----
+// ---- the worker's passkey wallet, where a cash-out can go ----
 
 /** `fees` is this browser's own funded account: it pays fees and deploys the wallet. It cannot move the wallet's money. */
 // shortcut: the wallet address derives from this account, so a passkey synced to another browser cannot find the
@@ -285,7 +343,7 @@ export async function passkeyWallet(fees) {
     webauthnVerifierAddress: config.passkey.webauthnVerifier,
     deployerSecret: fees.secret(), // never the kit's shared default deployer
     storage: new IndexedDBStorage(),
-    sessionExpiryMs: 90 * 86_400_000, // longer than the longest trip
+    sessionExpiryMs: 90 * 86_400_000,
     rpName: "TillSeal",
   });
 }
@@ -295,16 +353,12 @@ export function walletResult(result, id, isToken = false) {
   if (result.success) return result.hash;
   const text = result.error?.message ?? String(result.error);
   const found = simulationError(text, id);
-  if (isToken) found.other ??= id; // the token's error numbers are not the trip contract's
+  if (isToken) found.other ??= id; // the token's error numbers are not the lunch contract's
   const unconfirmed = /timed out/i.test(text) && Boolean(result.hash);
   const error = unconfirmed ? new Error("Sent, but not confirmed yet. Look at the transaction before trying again.")
     : /failed on-chain/i.test(text) ? new Error("The network ran the transaction and it failed. Nothing moved. You can press the button again.")
     : found.code === undefined ? new Error(text) : new Refused(found, result.hash);
   throw Object.assign(error, { hash: result.hash, unconfirmed });
-}
-
-export function claimWithPasskey(wallet, id, args, fees) {
-  return inTurn(fees.publicKey(), async () => walletResult(await wallet.signAndSubmit(await build(id, "claim", args, fees)), id));
 }
 
 export function transfer(wallet, token, recipient, amount, fees) {

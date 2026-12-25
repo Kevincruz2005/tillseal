@@ -1,9 +1,12 @@
 // node scripts/deploy.mjs
 // Puts a fresh copy of everything on Stellar's TEST network and writes web/config.json. Needs the Stellar CLI (to build
-// the contracts) on the PATH or in STELLAR. Every key is made here and forgotten at the end: the contracts have no admin,
-// and only the faucet can still make test euros.
+// the contracts) on the PATH or in STELLAR. The contracts have no admin and only the faucet can still make test euros.
+// One key is kept, outside the repository: the operator's, which may mark more tills as selling food and nothing else.
+// The practice copy's operator is the key below, public on purpose like the practice tills' own.
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import * as S from "@stellar/stellar-sdk";
 
 const { Asset, Keypair, Operation, TransactionBuilder, xdr } = S;
@@ -21,8 +24,13 @@ const server = new S.rpc.Server(rpc);
 if ((await server.getNetwork()).passphrase !== network) throw new Error("this is not the test network");
 execFileSync(process.env.STELLAR ?? "stellar", ["contract", "build"], { cwd: root, stdio: "inherit" });
 
-const admin = Keypair.random(), mint = Keypair.random();
-for (const key of [admin, mint]) {
+const admin = Keypair.random(), mint = Keypair.random(), practiceOperator = Keypair.random(), operator = Keypair.random();
+// Written before anything is deployed with it: a lost key could never be replaced.
+const keyDir = process.env.TILLSEAL_KEYS ?? join(homedir(), ".config", "tillseal");
+mkdirSync(keyDir, { recursive: true, mode: 0o700 });
+const keyFile = join(keyDir, `operator-${operator.publicKey()}.secret`);
+writeFileSync(keyFile, operator.secret() + "\n", { mode: 0o600, flag: "wx" });
+for (const key of [admin, mint, practiceOperator]) {
   const r = await fetch(`${friendbot}?addr=${key.publicKey()}`);
   if (!r.ok) throw new Error(`friendbot answered ${r.status}`);
 }
@@ -83,25 +91,28 @@ const create = async (name, constructorArgs = []) => {
 const teur = new Asset("TEUR", mint.publicKey());
 const token = (await send(mint, Operation.createStellarAssetContract({ asset: teur }))).value;
 console.log(`TEUR: ${token}`);
-const verifier = await create("verifier");
+const lunchVerifier = await create("verifier", [bytes(read("web/artifacts/lunch.vk"))]);
+const cardVerifier = await create("verifier", [bytes(read("web/artifacts/card.vk"))]);
 const faucet = await create("faucet", [address(token)]);
 await send(mint, Operation.invokeContractFunction({ contract: token, function: "set_admin", args: [address(faucet)] }));
 
 const practiceFile = JSON.parse(read("web/src/prover/practice-tills.json"));
 const official = JSON.parse(read("scripts/issuers.json")).issuers;
-const copy = (issuers) => create("tillseal", [address(token), address(verifier), xdr.ScVal.scvVec(issuers.map(issuer))]);
-const practice = await copy([practiceFile.issuer]);
-const real = await copy(official);
+const copy = (who, issuers) => create("tillseal",
+  [address(token), address(lunchVerifier), address(cardVerifier), address(who), xdr.ScVal.scvVec(issuers.map(issuer))]);
+const practice = await copy(practiceOperator.publicKey(), [practiceFile.issuer]);
+const real = await copy(operator.publicKey(), official);
 
-for (const [i, till] of practiceFile.tills.entries()) {
-  const args = [u32(till.issuer), bytes(Buffer.from(till.certificate, "base64"))];
-  const { cost } = await send(admin, Operation.invokeContractFunction({ contract: practice, function: "add_till", args }));
-  console.log(`listed practice till ${i + 1} of ${practiceFile.tills.length} (${(cost / 1e6).toFixed(0)}M instructions)`);
+const food = practiceFile.tills.filter((t) => t.kind);
+for (const [i, till] of food.entries()) {
+  const args = [u32(till.issuer), bytes(Buffer.from(till.certificate, "base64")), u32(till.kind)];
+  const { cost } = await send(practiceOperator, Operation.invokeContractFunction({ contract: practice, function: "add_till", args }));
+  console.log(`listed practice till ${i + 1} of ${food.length} (${(cost / 1e6).toFixed(0)}M instructions)`);
 }
 
 // ---- keep it all alive past the judging ----
 const instance = (contract) => new S.Contract(contract).getFootprint();
-[token, verifier, faucet, practice, real, passkey.webauthnVerifier].forEach((c) => note(instance(c)));
+[token, lunchVerifier, cardVerifier, faucet, practice, real, passkey.webauthnVerifier].forEach((c) => note(instance(c)));
 const code = (hash) => xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash }));
 note(code(Buffer.from(passkey.accountWasmHash, "hex")));
 const checker = await server.getContractData(passkey.webauthnVerifier, xdr.ScVal.scvLedgerKeyContractInstance());
@@ -118,10 +129,10 @@ if (entries.length !== keys.length || shortest < KEEP - 1000) throw new Error(`o
 console.log(`${keys.length} entries kept for ${Math.floor((shortest * 5) / 86_400)} days or more (at 5 seconds a ledger)`);
 
 const config = {
-  network, rpc, friendbot, verifier,
+  network, rpc, friendbot, lunchVerifier, cardVerifier,
   practice: { tillseal: practice, token, asset: `TEUR:${mint.publicKey()}`, faucet },
   official: { tillseal: real },
   passkey,
 };
 writeFileSync(new URL("web/config.json", root), JSON.stringify(config, null, 2) + "\n");
-console.log("wrote web/config.json");
+console.log(`wrote web/config.json\nthe official copy's operator key is in ${keyFile}: keep it, and keep it out of the repository`);
