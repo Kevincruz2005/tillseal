@@ -189,11 +189,10 @@ onPress($("#claim"), $("#claim-out"), async (box) => {
   box.append(el("p", {}, "Sending it from a brand-new account…"));
   const { hash } = await chain.invoke(id, "claim", args, by);
   box.replaceChildren(el("p", { className: "good" }, `${cents(args.lunch.cents)} added to your card. `, txLink(hash)));
-  const before = state.balance;
   await show();
-  // The receipt tucks in behind the card, which counts up to what is on it now.
+  // The receipt tucks in behind the card. It shows what was added, so it stays true after a cash-out.
   $("#summary").replaceChildren();
-  const landed = picture(receiptPaper(receipt), lunchCard("Your card", state.balance, before));
+  const landed = picture(receiptPaper(receipt), lunchCard("Added to your card", args.lunch.cents, 0n));
   landed.classList.add("tuck");
   box.prepend(landed);
 }, cardButtons);
@@ -209,6 +208,7 @@ onPress($("#cash"), $("#cash-out"), async (box) => {
   const { hash } = await chain.invoke(id, "spend", args, by);
   box.replaceChildren(el("p", { className: "good" }, `${cents(amount)} sent. `, txLink(hash)));
   await show();
+  if (wallet && to === wallet.contractId) await signedIn(); // so the wallet's figure is current
 }, cardButtons);
 
 onPress($("#report"), $("#report-out"), async (box) => {
