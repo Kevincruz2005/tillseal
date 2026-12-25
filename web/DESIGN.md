@@ -31,6 +31,7 @@ Fonts are served from this site, as the pages allow no other origin's files.
 
 ## Rules
 
-- Motion only where it shows something happening, and none with reduced motion. The resting state is the finished picture.
+- Motion eases in and out: things rise as they appear, buttons answer a press, the landing page reveals on scroll. None with
+  reduced motion, nothing loops, and the resting state is the finished picture.
 - Examples use invented shops and no real receipt code.
 - No claim that `../docs/design.md` does not support.

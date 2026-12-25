@@ -37,7 +37,7 @@ export function lunchCard(name, cents, from = cents, note) {
   else {
     let began;
     requestAnimationFrame(function step(now) {
-      const part = Math.min(1, (now - (began ??= now)) / 900);
+      const part = Math.max(0, Math.min(1, (now - (began ??= now) - 400) / 900)); // the card has risen by then
       shown.textContent = teur(Math.round(start + (end - start) * part));
       if (part < 1) requestAnimationFrame(step);
     });

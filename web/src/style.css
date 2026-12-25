@@ -91,7 +91,7 @@ code, pre { font-family: var(--mono); font-size: 0.85rem; overflow-wrap: anywher
 .picture .lunch-card { position: relative; width: 14rem; max-width: 100%; margin: 0; gap: 0.5rem; }
 .picture .lunch-card strong { font-size: 1.75rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (prefers-reduced-motion: no-preference) { .stamp.lands { animation: stamp 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) 0.2s backwards; } }
+@media (prefers-reduced-motion: no-preference) { .stamp.lands { animation: stamp 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) 0.6s backwards; } }
 @keyframes stamp { from { opacity: 0; transform: scale(2.2) rotate(-14deg); } }
 
 /* Pages that need the width. */
@@ -160,3 +160,25 @@ th { color: var(--muted); font-weight: 600; }
   .receipts td:nth-child(6)::before { content: "Time"; }
 }
 footer { text-align: center; color: var(--muted); padding: 1.5rem 1rem 2rem; }
+
+/* Motion: things ease in where they appear and answer a press. All of it is off with reduced motion.
+   Keyframes move with `translate` and `scale`, so a receipt keeps its own tilt. */
+:root { --ease: cubic-bezier(0.45, 0, 0.25, 1); --ease-out: cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; } /* pages cross-fade; browsers without it just change */
+  button, .button, .site nav a, .side a { transition: translate 0.2s var(--ease), scale 0.2s var(--ease), box-shadow 0.25s var(--ease), background-color 0.25s var(--ease), color 0.25s var(--ease), border-color 0.25s var(--ease), opacity 0.25s var(--ease); }
+  @media (hover: hover) { /* a tapped button on a phone would otherwise stay lifted */
+    button:not(:disabled):hover, .button:hover { translate: 0 -2px; box-shadow: 0 6px 16px rgb(39 70 216 / 0.22); }
+    .step-list button:not(:disabled):hover { translate: 4px 0; box-shadow: none; }
+  }
+  button:not(:disabled):active, .button:active { translate: 0 0; scale: 0.97; box-shadow: none; }
+  .card, .picture, details[open] > :not(summary) { animation: rise 0.5s var(--ease-out) backwards; }
+  #pots .card { animation: none; } /* redrawn on every refresh */
+  .picture > * { animation: rise 0.55s var(--ease-out) 0.1s backwards; }
+  .picture > :nth-child(2) { animation-delay: 0.25s; }
+  .picture > :nth-child(3) { animation-delay: 0.4s; }
+  ol.steps li, .good, .bad { animation: rise 0.35s var(--ease-out) backwards; }
+  .step-list button[data-mark]::after { animation: pop 0.35s var(--ease-out) backwards; }
+}
+@keyframes rise { from { opacity: 0; translate: 0 14px; } }
+@keyframes pop { from { opacity: 0; scale: 0.3; } }
