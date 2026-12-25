@@ -1,4 +1,4 @@
-// The judge's page: a throwaway company and three workers, then try to cheat the real contract.
+// The demo page: a throwaway company and three workers, valid claims, and invalid ones the contract must refuse.
 import * as chain from "./chain.js";
 import { base64Bytes, parseReceipt, practiceDays, practiceReceipt, practiceTills } from "./receipt.js";
 import { $, day, el, hex, log, money, onPress, ready, short, showError, txLink, when } from "./ui.js";
@@ -17,7 +17,6 @@ async function setup() {
   $("#setup").replaceChildren();
   const step = log($("#setup"));
   const id = chain.contractId("practice");
-  if (!tillOf(1) || !tillOf(2) || !tillOf(0)) throw new Error("The practice tills (web/src/prover/practice-tills.json) are missing.");
   const { adviserKey, randomSecret, session } = await import("./prover/index.js");
 
   let s = step("Creating a company and its tax adviser's key…");
@@ -66,7 +65,7 @@ async function prove(name, kind, amount, card) {
 }
 /** An honest claim's footprint: a refused call cannot be simulated and borrows one. */
 const footprint = (args) => chain.footprint(state.id, "claim", args, state.probe);
-/** The next brand-new account is made while the visitor reads: each still sends one thing only. */
+/** The next brand-new account is made ahead of time: each still sends one thing only. */
 const spareSender = () => (state.spare = chain.sender()).catch(() => {});
 async function send(fn, args) {
   const by = await state.spare.catch(() => chain.sender());
@@ -96,7 +95,7 @@ async function getLunch(box) {
   const { hash, data } = await send("claim", first.args);
   s.done("The claim went through.");
   state.paid = { hash, args: first.args, data, before };
-  wallet().catch(() => {}); // for the cash-out, made while the visitor reads
+  wallet().catch(() => {}); // for the cash-out, made ahead of time
   const now = await card("ana");
   box.append(
     el("p", { className: "good" }, `Ana's card now holds ${cents(now.balance)}. Only her device can see that.`),

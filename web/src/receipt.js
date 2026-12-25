@@ -1,9 +1,8 @@
 // The text of an Austrian receipt's QR code (RKSV "R1"): read here only to show it and to pick the till.
 import { config } from "./config.js";
+import practice from "./prover/practice-tills.json";
 
-// Committed by the proof agent; empty until then.
-const file = Object.values(import.meta.glob("./prover/practice-tills.json", { eager: true, import: "default" }))[0];
-export const practiceTills = file?.tills ?? [];
+export const practiceTills = practice.tills;
 
 export function parseReceipt(qr) {
   const parts = qr.trim().split("_");

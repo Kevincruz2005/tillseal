@@ -1,0 +1,102 @@
+{
+  "made": "2026-12-25T13:15:14.598Z",
+  "network": "Stellar testnet",
+  "contracts": {
+    "practice": "CATEPBTMTPYINFOLGQS75LD2LBX3RCLQLD7BOHMXBIWMHFDRLUUPP7XR",
+    "official": "CD2OILQPDODAH4YTWPXHW2TPDSEDSH2UTKP46VXM6W4DSU3KXHCS34LC",
+    "lunchVerifier": "CCIZKGKZVR3VI5VFDTAKW6VAYQ5W2KUVGNVYPIYGZ44A4MLURCQD6WWG",
+    "cardVerifier": "CDCCYTQGGGZTPJDCNCUKR7TRYCKRVDVJMACVJNUC7JR4UDU5LIMXMNB4"
+  },
+  "steps": [
+    {
+      "what": "open: company 1 locks 500 TEUR",
+      "transaction": "https://stellar.expert/explorer/testnet/tx/e68566e765c6128e688cbab65dfae5cbd760443703a48ab255b57be432897a2a"
+    },
+    {
+      "what": "open: company 2 locks 500 TEUR",
+      "transaction": "https://stellar.expert/explorer/testnet/tx/ab31304ccc6725a8eedfc87d4a471142c8e78c37e23b86beeb2eb042a2117d9f"
+    },
+    {
+      "what": "join: Ana gets an empty card in pot 35",
+      "transaction": "https://stellar.expert/explorer/testnet/tx/8adb7a90b0f81129d49f7234aec9ede9c11d9855a6950a408c2161a38bda1006"
+    },
+    {
+      "what": "join: Ben gets an empty card in pot 35",
+      "transaction": "https://stellar.expert/explorer/testnet/tx/917ceb3f8d14f0c8ee5719c2f5d7a1de624955e88300fa6fc39f6388fd3cf58f"
+    },
+    {
+      "what": "join: Cleo gets an empty card in pot 35",
+      "transaction": "https://stellar.expert/explorer/testnet/tx/4d76a3ac6660fd19eccae39f135bede34a1ed6f444404e3d20f3fd0c5852f674"
+    },
+    {
+      "what": "join: Ana gets an empty card in pot 36",
+      "transaction": "https://stellar.expert/explorer/testnet/tx/9fed0c313a60ef10441511fc9e780ce841e751302b60abe6197b56b0db065add"
+    },
+    {
+      "what": "lunch proof made locally",
+      "seconds": 5.4
+    },
+    {
+      "what": "refused: claim with the amount changed from 8.00 to 80.00 (contract error 16)",
+      "transaction": "https://stellar.expert/explorer/testnet/tx/1bc6a9d1bfb9b87a617c9e24f20412161d7461ddd0939bfaf18fc240aeef4f72"
+    },
+    {
+      "what": "claim: 12.50 restaurant receipt, 8.00 credited to Ana's card",
+      "seconds": 4,
+      "instructions": 136040564,
+      "transaction": "https://stellar.expert/explorer/testnet/tx/61587287c95f1ec5c41e753db607c697cde1551b44042057f08dcb15b38d852f"
+    },
+    {
+      "what": "refused: receipt reused in the same pot (contract error 13)",
+      "transaction": "https://stellar.expert/explorer/testnet/tx/555a810a7c6e73b787db432458acf888b2edcbfd670d6b6c46094237ae28dc25"
+    },
+    {
+      "what": "refused: receipt reused in a pot that excludes the first company's (contract error 13)",
+      "transaction": "https://stellar.expert/explorer/testnet/tx/b796c12b7eae477885f9f381aa9b83232a3efdea899413bff7ff7810cad4a165"
+    },
+    {
+      "what": "refused: second claim by Ana for the same day (contract error 14)",
+      "transaction": "https://stellar.expert/explorer/testnet/tx/c6c10eab2c4f2cb98dee2fd9dd4ea3536d5fb7151f2c1e27b00e7cc6bbe5324d"
+    },
+    {
+      "what": "claim: 12.50 grocery receipt, 2.00 credited to Ben's card",
+      "seconds": 3.7,
+      "instructions": 136069656,
+      "transaction": "https://stellar.expert/explorer/testnet/tx/86fcb4fff2276c150095a8c1d8d6a79d9e0079dfc0b7f3f43de61138572c60aa"
+    },
+    {
+      "what": "no proof for a till that is not listed (local)"
+    },
+    {
+      "what": "refused: valid proof of a receipt ten days old (contract error 10)",
+      "transaction": "https://stellar.expert/explorer/testnet/tx/b9b714e0a91fcf57b1af57b1b8c9fe5501db477d119b0baca23519e92bb5a270"
+    },
+    {
+      "what": "adviser copy decrypts to the receipt and Ana's card number"
+    },
+    {
+      "what": "adviser copy does not decrypt with another key"
+    },
+    {
+      "what": "card state recovered from the worker's secret: 8.00"
+    },
+    {
+      "what": "spend: 5.00 from the card to a wallet",
+      "seconds": 18.3,
+      "instructions": 125298238,
+      "transaction": "https://stellar.expert/explorer/testnet/tx/d90e8a4cb5552d6d5cae4413aff23836c21db06ce35d87a0471e07bc18d826be"
+    },
+    {
+      "what": "no proof for more than the balance (local)"
+    },
+    {
+      "what": "report: the card's yearly total, no transfer",
+      "seconds": 3.9,
+      "instructions": 125050220,
+      "transaction": "https://stellar.expert/explorer/testnet/tx/4d724e2a715e1f0d61be6d74969f0e3a25d45468955e400570f9f42f97c142f9"
+    },
+    {
+      "what": "official contract refuses a practice till (contract error 2, simulated)"
+    }
+  ]
+}

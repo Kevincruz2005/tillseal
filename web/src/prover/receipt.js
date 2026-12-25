@@ -1,4 +1,4 @@
-// Reads a receipt's QR text and a till's certificate into what the circuit takes. Judges nothing: the circuit does.
+// Reads a receipt's QR text and a till's certificate into what the circuit takes. Validity is decided by the circuit, not here.
 const P256_ORDER = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
 const BODY = 168; // as in circuit/src/main.nr
 const te = new TextEncoder();

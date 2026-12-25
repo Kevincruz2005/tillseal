@@ -1,6 +1,6 @@
-// node scripts/replay.mjs
-// Plays the whole story against the contracts in web/config.json, with the same code the web pages use, makes real proofs
-// on this computer, checks every result, and writes the transaction links to evidence.json. New throwaway keys each run.
+// node scripts/e2e.mjs
+// End-to-end test on testnet, against the contracts in web/config.json and through the modules the web pages use: makes
+// real proofs, checks every result, and writes the transaction links to docs/testnet-run.json. New keys each run.
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { createServer } from "vite";
@@ -15,9 +15,9 @@ const { TEUR, Keypair, config } = chain;
 if (!config) throw new Error("web/config.json is missing: run node scripts/deploy.mjs");
 
 const id = chain.contractId("practice");
-const evidence = [];
+const steps = [];
 const record = (what, hash, extra = {}) => {
-  evidence.push({ what, ...extra, ...(hash && { transaction: `https://stellar.expert/explorer/testnet/tx/${hash}` }) });
+  steps.push({ what, ...extra, ...(hash && { transaction: `https://stellar.expert/explorer/testnet/tx/${hash}` }) });
   console.log(`${what}${extra.seconds ? ` (${extra.seconds} s)` : ""}${hash ? `\n    ${hash}` : ""}`);
 };
 const since = (start) => Number(((Date.now() - start) / 1000).toFixed(1));
@@ -37,7 +37,7 @@ for (const [i, company] of [a, b].entries()) {
     also_refuses: [[a, b][1 - i].publicKey()], adviser_key: adviser.publicKey,
   };
   const opened = await chain.invoke(id, "open", { company: company.publicKey(), terms }, company);
-  record(`company ${i + 1} locks 500 TEUR for lunches`, opened.hash);
+  record(`open: company ${i + 1} locks 500 TEUR`, opened.hash);
   pots.push({ pot: opened.value, company, invites });
 }
 const [one, two] = pots;
@@ -46,7 +46,7 @@ const [ana, ben, cleo, anaElsewhere] = [randomSecret(), randomSecret(), randomSe
 for (const [name, worker, invite, pot] of [["Ana", ana, one.invites[0], one.pot], ["Ben", ben, one.invites[1], one.pot],
   ["Cleo", cleo, one.invites[2], one.pot], ["Ana", anaElsewhere, two.invites[0], two.pot]]) {
   const { hash } = await chain.joinPot({ kit, id, pot, worker, invite });
-  record(`${name} takes up a link and gets an empty card in pot ${pot}`, hash);
+  record(`join: ${name} gets an empty card in pot ${pot}`, hash);
 }
 
 // ---- one lunch ----
@@ -67,27 +67,27 @@ async function send(what, fn, args) {
 async function refuse(what, code, args, data) {
   const { hash, error } = await chain.sendRefused(id, "claim", args, sender, data);
   assert.equal(error.code, code, `${what}: ${error.message}`);
-  record(`REFUSED: ${what} (contract error ${code})`, hash);
+  record(`refused: ${what} (contract error ${code})`, hash);
 }
 
 const receipt = await practiceReceipt(restaurant, 1250n);
 const first = await prove(one.pot, ana, restaurant, receipt);
-record("proof made on this computer", undefined, { seconds: first.seconds });
+record("lunch proof made locally", undefined, { seconds: first.seconds });
 // These three must be made before the lunch is paid: afterwards no honest call like them passes.
 const elsewhere = (await prove(two.pot, anaElsewhere, restaurant, receipt)).args;
 const supper = (await prove(one.pot, ana, restaurant, await practiceReceipt(restaurant, 900n))).args;
 const [honestData, elsewhereData, supperData] = [await footprint(first.args), await footprint(elsewhere), await footprint(supper)];
-await refuse("the same proof, asking for 80 instead of 8", 16, { ...first.args, lunch: { ...first.args.lunch, cents: 8000n } }, honestData);
-await send("LUNCH: a 12.50 restaurant receipt puts 8.00 on Ana's card", "claim", first.args);
-await refuse("the same receipt again", 13, first.args, honestData);
-await refuse("the same receipt at a company that refuses the first one's", 13, elsewhere, elsewhereData);
-await refuse("a second lunch for Ana on the same day", 14, supper, supperData);
+await refuse("claim with the amount changed from 8.00 to 80.00", 16, { ...first.args, lunch: { ...first.args.lunch, cents: 8000n } }, honestData);
+await send("claim: 12.50 restaurant receipt, 8.00 credited to Ana's card", "claim", first.args);
+await refuse("receipt reused in the same pot", 13, first.args, honestData);
+await refuse("receipt reused in a pot that excludes the first company's", 13, elsewhere, elsewhereData);
+await refuse("second claim by Ana for the same day", 14, supper, supperData);
 
 // ---- a grocery, an unlisted shop, an old receipt ----
-await send("LUNCH: a 12.50 grocery receipt puts 2.00 on Ben's card", "claim",
+await send("claim: 12.50 grocery receipt, 2.00 credited to Ben's card", "claim",
   (await prove(one.pot, ben, grocery, await practiceReceipt(grocery, 1250n))).args);
 await assert.rejects(prove(one.pot, cleo, unlisted, await practiceReceipt(unlisted, 900n)), /not on the list of food tills/);
-record("a shop nobody listed as selling food gets no proof (on the device)");
+record("no proof for a till that is not listed (local)");
 {
   const spare = (await prove(one.pot, cleo, restaurant, await practiceReceipt(restaurant, 900n))).args;
   const data = await footprint(spare);
@@ -95,7 +95,7 @@ record("a shop nobody listed as selling food gets no proof (on the device)");
     chain.read(id, "scope", { pot: one.pot }), chain.tillLeaves(id), chain.cardLeaves(id, one.pot), chain.cardState({ kit, id, pot: one.pot, worker: cleo })]);
   const out = await kit.lunch({ worker: cleo, card, qr: await practiceReceipt(restaurant, 900n, 10), certificate: cert(restaurant),
     issuer: restaurant.issuer, tills, cards, adviser: terms.adviser_key, scope, meal: terms.meal, grocery: terms.grocery });
-  await refuse("a receipt from ten days ago, honestly proved", 10, chain.lunchArgs(one.pot, out), data);
+  await refuse("valid proof of a receipt ten days old", 10, chain.lunchArgs(one.pot, out), data);
 }
 
 // ---- only the tax adviser can read the copy ----
@@ -104,22 +104,22 @@ const opened = await openCopy(adviser.secret, copy.sender, copy.copy);
 assert.equal(opened.text, receipt.slice(0, receipt.lastIndexOf("_")));
 const anaOwner = (await kit.joining(ana)).owner;
 assert.deepEqual(Buffer.from(opened.owner), Buffer.from(anaOwner));
-record("the tax adviser unlocks the copy: the receipt the till printed, and that it was Ana's");
+record("adviser copy decrypts to the receipt and Ana's card number");
 await assert.rejects(openCopy(randomSecret(), copy.sender, copy.copy), /not locked to this secret/);
-record("nobody else can unlock it, the company included");
+record("adviser copy does not decrypt with another key");
 
 // ---- cash out and report ----
 const state = await chain.cardState({ kit, id, pot: one.pot, worker: ana });
 assert.deepEqual([state.total, state.balance], [800n, 800n]);
-record("Ana's device finds her card again from her secret alone: 8.00 on it");
+record("card state recovered from the worker's secret: 8.00");
 const wallet = await chain.newAccount();
 const balance = () => chain.balance(wallet.publicKey());
-await send("CASH OUT: 5.00 of the card to a wallet", "spend",
+await send("spend: 5.00 from the card to a wallet", "spend",
   await chain.proveSpend({ kit, id, pot: one.pot, worker: ana, to: wallet.publicKey(), cents: 500n }));
 assert.equal(await balance(), 5n * TEUR);
 await assert.rejects(chain.proveSpend({ kit, id, pot: one.pot, worker: ana, to: wallet.publicKey(), cents: 301n }), /not that much/);
-record("more than is left on the card gets no proof (on the device)");
-await send("REPORT: Ana tells payroll the year's total, moving nothing", "spend",
+record("no proof for more than the balance (local)");
+await send("report: the card's yearly total, no transfer", "spend",
   await chain.proveSpend({ kit, id, pot: one.pot, worker: ana, to: wallet.publicKey(), report: true }));
 assert.equal((await chain.read(id, "report", { pot: one.pot, owner: anaOwner })).total, 800n);
 assert.equal(await balance(), 5n * TEUR);
@@ -127,12 +127,12 @@ assert.equal(await balance(), 5n * TEUR);
 // ---- the copy that takes real Austrian receipts does not take practice tills ----
 await assert.rejects(chain.build(chain.contractId("official"), "add_till",
   { issuer: restaurant.issuer, certificate: cert(restaurant), kind: 1 }, sender), (e) => e.code === 2);
-record("the official copy refuses a practice till (contract error 2, simulated)");
+record("official contract refuses a practice till (contract error 2, simulated)");
 
 kit.close();
-writeFileSync(new URL("../evidence.json", import.meta.url),
+writeFileSync(new URL("../docs/testnet-run.json", import.meta.url),
   JSON.stringify({ made: new Date().toISOString(), network: "Stellar testnet",
     contracts: { practice: id, official: chain.contractId("official"), lunchVerifier: config.lunchVerifier, cardVerifier: config.cardVerifier },
-    steps: evidence }, null, 2) + "\n");
-console.log("\nEverything behaved. Links are in evidence.json.");
+    steps }, null, 2) + "\n");
+console.log("\nAll checks passed. Links are in docs/testnet-run.json.");
 await vite.close();
