@@ -43,6 +43,10 @@ export function toCents(text) {
 export const day = (yyyymmdd) => String(yyyymmdd).replace(/^(\d{4})(\d\d)(\d\d).*/, "$1-$2-$3");
 export const when = (seconds) => new Date(Number(seconds) * 1000).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
 
+/** A reported total, {total, at} from the contract: final only if told once no more lunches were taken. */
+export const toldText = ({ total, at }, closes) =>
+  `${money(total * 100_000n)} as told on ${when(at)}${at >= closes ? ", final" : ", not final: lunches can still be added"}`;
+
 /** A list of steps that fills in as work happens. */
 export function log(list) {
   return (text) => {

@@ -493,7 +493,8 @@ impl TillSeal {
         let place = |i| Key::Card(pot, i);
         append(&e, &mut hasher, Key::Cards(pot), card, place, |r| Key::CardRoot(pot, r))?;
         if change.owner.to_array() != [0; 32] {
-            store.set(&Key::Report(pot, change.owner), &change.total);
+            let told = Told { total: change.total, at: e.ledger().timestamp() };
+            store.set(&Key::Report(pot, change.owner), &told);
         }
         if amount > 0 {
             p.owed -= amount;
@@ -514,8 +515,8 @@ impl TillSeal {
     pub fn claimed(e: Env, pot: u32, number: u32) -> Claim {
         e.storage().persistent().get(&Key::Claim(pot, number)).unwrap()
     }
-    /// This year's total in cents that a card's owner has told, if they have.
-    pub fn report(e: Env, pot: u32, owner: BytesN<32>) -> Option<u64> {
+    /// This year's total in cents that a card's owner has told, and when, if they have.
+    pub fn report(e: Env, pot: u32, owner: BytesN<32>) -> Option<Told> {
         e.storage().persistent().get(&Key::Report(pot, owner))
     }
 }

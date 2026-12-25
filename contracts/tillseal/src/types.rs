@@ -107,6 +107,15 @@ pub struct Change {
     pub total: u64,
 }
 
+/// A year's total as a card's owner told it, and the ledger time when they did. Only one told after the pot closed is
+/// sure to be final.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Told {
+    pub total: u64,
+    pub at: u64,
+}
+
 /// What stays of a lunch for the tax adviser.
 #[contracttype]
 #[derive(Clone)]

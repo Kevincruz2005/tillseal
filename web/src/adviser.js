@@ -1,7 +1,7 @@
 // The tax adviser: the only one who can read the receipts, grouped by card, as payroll records need them.
 import * as chain from "./chain.js";
 import { parseReceipt } from "./receipt.js";
-import { $, day, el, hex, money, onPress, ready } from "./ui.js";
+import { $, day, el, hex, money, onPress, ready, toldText } from "./ui.js";
 
 const KEY = "tillseal.adviser"; // the secret, 0x…
 const cents = (n) => money(chain.unitsFromCents(n));
@@ -28,7 +28,7 @@ onPress($("#open"), $("#open-out"), async (box) => {
   const id = chain.contractId($("#kind").value);
   const pot = Number($("#pot").value || NaN);
   if (!Number.isInteger(pot) || pot < 0) throw new Error("Which pot? The company knows its number.");
-  await chain.read(id, "pot", { pot }); // says so if there is no such pot
+  const { closes } = await chain.read(id, "pot", { pot }); // says so if there is no such pot
   const { openCopy } = await import("./prover/index.js");
   const cards = new Map(); // card number -> lunches
   let closed = 0;
@@ -50,7 +50,7 @@ onPress($("#open"), $("#open-out"), async (box) => {
       el("p", {}, "Card number ", el("code", {}, number)),
       el("ul", {}, ...lunches.map(({ claim, receipt: r }) =>
         el("li", {}, `${day(claim.day)}: ${money(claim.amount)} of a ${cents(r.cents)} bill, till ${r.till}, receipt ${r.number}, ${r.time.slice(11)}`))),
-      el("p", {}, el("strong", {}, `Total: ${money(sum)}.`), told === null || told === undefined ? " The worker has sent no total yet." : ` The worker told payroll ${cents(told)}.`),
+      el("p", {}, el("strong", {}, `Total: ${money(sum)}.`), told ? ` The worker told payroll ${toldText(told, closes)}.` : " The worker has sent no total yet."),
     );
   }));
   box.replaceChildren(

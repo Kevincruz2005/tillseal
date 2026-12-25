@@ -618,9 +618,13 @@ fn a_report_tells_the_total_and_moves_nothing() {
     let mut ch = w.change(w.pot, 0, 1);
     (ch.owner, ch.total) = (code(e, 1), 800);
     w.spend(w.pot, &Address::generate(e), &ch).unwrap();
-    assert_eq!(w.c.report(&w.pot, &code(e, 1)), Some(800));
+    assert_eq!(w.c.report(&w.pot, &code(e, 1)), Some(Told { total: 800, at: NOON }));
     assert_eq!(w.c.pot(&w.pot).owed, 800 * CENT);
     assert_eq!(w.c.spent(&w.pot, &ch.spent), Some(0));
+    // A later lunch does not change what was told: its time says how old it is.
+    w.at(NOON + DAY);
+    w.submit(w.pot, &Lunch { day: TODAY, ..w.lunch(w.pot, 800, 2) }).unwrap();
+    assert_eq!(w.c.report(&w.pot, &code(e, 1)), Some(Told { total: 800, at: NOON }));
     w.adds_up();
 }
 

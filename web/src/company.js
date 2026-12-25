@@ -1,7 +1,7 @@
 // The company: lock a pot, hand out one link per person, see what was paid (never where or to whom).
 import * as chain from "./chain.js";
 import { dayNumber, vienna } from "./receipt.js";
-import { $, day, el, hex, money, onPress, ready, showError, toCents, txLink, when } from "./ui.js";
+import { $, day, el, hex, money, onPress, ready, showError, toCents, toldText, txLink, when } from "./ui.js";
 
 const { Keypair } = chain;
 const KEY = "tillseal.company"; // { key: "S…" }
@@ -115,7 +115,7 @@ function link(mine, pot, secret, person) {
 }
 
 /** Payroll asks for one person's total with the card number they were given. */
-function lookup(mine, pot) {
+function lookup(mine, pot, closes) {
   const input = el("input", { autocomplete: "off", spellcheck: false });
   const button = el("button", { type: "button", className: "plain" }, "Look up the total");
   const box = el("div", { ariaLive: "polite" });
@@ -124,7 +124,7 @@ function lookup(mine, pot) {
     if (!/^[0-9a-f]{64}$/i.test(owner)) throw new Error("A card number is 64 characters.");
     const bytes = Uint8Array.from(owner.match(/../g), (h) => parseInt(h, 16));
     const total = await chain.read(mine.contract, "report", { pot, owner: bytes });
-    box.replaceChildren(el("p", {}, total === null || total === undefined ? "No total has been sent for this card." : `Lunch money this year: ${cents(total)}.`));
+    box.replaceChildren(el("p", {}, total ? `Lunch money this year: ${toldText(total, closes)}.` : "No total has been sent for this card."));
   });
   return el("div", {}, el("label", {}, "Payroll: an employee's card number", input), button, box);
 }
@@ -152,7 +152,7 @@ async function potCard(mine) {
     el("h3", {}, "Lunches paid"),
     el("p", { className: "muted" }, "You see the day and the amount, never who or where."),
     claims.length ? el("ul", {}, ...claims.map((c) => el("li", {}, `${day(c.day)}: ${money(c.amount)}`))) : el("p", { className: "muted" }, "None yet."),
-    lookup(mine, pot),
+    lookup(mine, pot, closes),
     !closed && el("p", { className: "muted" }, `Lunches are taken until ${when(closes)}. After that you can take back what reached no card.`),
     closed && left > 0n && take,
     box,
