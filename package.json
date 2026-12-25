@@ -10,6 +10,8 @@
     "test": "node --test web/test/*.test.js"
   },
   "dependencies": {
+    "@noir-lang/acvm_js": "1.1.0",
+    "@noir-lang/noirc_abi": "1.1.0",
     "@noir-lang/noir_js": "1.1.0",
     "@stellar/stellar-sdk": "^17.5.0",
     "jsqr": "1.4.0",
