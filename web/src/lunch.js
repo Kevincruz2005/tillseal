@@ -104,7 +104,10 @@ function stopCamera() {
 }
 
 $("#scan").addEventListener("click", async () => {
-  if (camera) return stopCamera();
+  if (camera) {
+    $("#claim-out").replaceChildren();
+    return stopCamera();
+  }
   const video = $("#video");
   try {
     camera = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 } } });
@@ -116,23 +119,36 @@ $("#scan").addEventListener("click", async () => {
     stopCamera();
     return showError($("#claim-out"), new Error(`The camera is not available (${error.name}). Paste the text instead.`));
   }
+  $("#claim-out").replaceChildren(el("p", { className: "muted" }, "Looking for the receipt's code. Hold it steady, filling about half the picture."));
+  // The device's own reader first. jsQR for devices without one: it misses codes photographed off a screen unless they
+  // are blurred or shrunk a little, so each look tries the next mix. (Safari ignores the blur; the sizes still apply.)
+  const native = window.BarcodeDetector && new window.BarcodeDetector({ formats: ["qr_code"] });
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d", { willReadFrequently: true });
-  const look = () => {
-    if (!camera) return;
+  const mine = camera;
+  const look = async (turn) => {
+    if (camera !== mine) return;
     if (video.videoWidth) {
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      context.drawImage(video, 0, 0);
-      const found = jsQR(context.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
-      if (found?.data.startsWith("_R1-")) {
-        setReceipt(found.data);
+      const codes = native ? await native.detect(video).catch(() => []) : [];
+      let text = codes.find((c) => c.rawValue.startsWith("_R1-"))?.rawValue;
+      if (!text) {
+        const [size, blur] = [[1, 2], [0.5, 1], [0.75, 2], [0.33, 1], [0.2, 0]][turn % 5];
+        canvas.width = Math.round(video.videoWidth * size);
+        canvas.height = Math.round(video.videoHeight * size);
+        context.filter = `blur(${blur}px)`;
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        text = jsQR(context.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height)?.data;
+      }
+      if (camera !== mine) return;
+      if (text?.startsWith("_R1-")) {
+        setReceipt(text);
+        $("#claim-out").replaceChildren(el("p", { className: "good" }, "Receipt read. Now press Get lunch money."));
         return stopCamera();
       }
     }
-    setTimeout(look, 150);
+    setTimeout(look, 150, turn + 1);
   };
-  look();
+  look(0);
 });
 
 onPress($("#ring"), $("#claim-out"), async (box) => {
