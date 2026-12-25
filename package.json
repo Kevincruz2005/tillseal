@@ -5,6 +5,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
+    "demo": "npm ci && vite web",
     "start": "vite web",
     "build": "vite build web",
     "test": "node --test web/test/*.test.js"
@@ -19,5 +20,8 @@
   },
   "devDependencies": {
     "vite": "^7"
+  },
+  "engines": {
+    "node": ">=22.12"
   }
 }
