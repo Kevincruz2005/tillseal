@@ -11,7 +11,7 @@ It is for companies that pay back travel costs for trips in Austria. It runs on 
 
 ## How to run
 
-Open **<https://tillseal-five.vercel.app>**. Or run it yourself: it needs Node 22.12 or newer and, from a fresh copy, one
+Open **<https://tillseal.vercel.app>**. Or run it yourself: it needs Node 22.12 or newer and, from a fresh copy, one
 command (no settings, keys or environment variables):
 
 ```sh
@@ -53,13 +53,13 @@ pages and on-device proving, UltraHonk from Barretenberg 6.1.0).
 
 | | Contract |
 | --- | --- |
-| Practice copy (practice tills only) | `CDSBHLPP6RFU3LWOFPKAB23B3EZFH3KWBTQGCR36GGAY4ECR355BMEBX` |
-| Official copy (A-Trust and PrimeSign only) | `CAV2VO4MPQYWZMPYGATF4ED7YW2XX5A3Z5L5GGBDFSJ77SVB7RAWRK72` |
-| Proof checker | `CDZR7NE4QFEESAH2KF5UOQX466JTJZV6JG4QAZ32BEKCV6J7XPI2CCG3` |
-| Test euro (TEUR) | `CAJRV4MLQSNUQLYUDJL53EEKZYU2HCSXHVGONPTA3MDCM4W3OBKDL5OI` |
+| Practice copy (practice tills only) | `CC7UUPCC4OHO7MT5C75TRXRRDYRDCBFCIUUVBRQGQKEXV2IXRWHEV2PT` |
+| Official copy (A-Trust and PrimeSign only) | `CCN3D5PHWKRCMTC2LQIDVUUZG5DVNU7ICV2KNUDTEHFRGNFE7UJZUPIA` |
+| Proof checker | `CCGXI7FRMDLFGZHO4ANGU2XUKVGPP7HELTGNE3ZQVTFZ7JR7JZST2GDQ` |
+| Test euro (TEUR) | `CD5HHIBZWOCVQ434BBEHCM62KNS3MHRK65IOXIPJ6KLIPZ6IN3SE5U4O` |
 
-The other addresses are in `web/config.json`. The two copies of TillSeal and the proof checker have no admin and cannot be upgraded. The test euro's only admin is
-the faucet, which can do nothing but make more of it. [`evidence.json`](evidence.json)
+The other addresses are in `web/config.json`. The two copies of TillSeal and the proof checker have no admin and cannot be upgraded. The test euro's only admin
+is the faucet, which can do nothing but make more of it. [`evidence.json`](evidence.json)
 links the transactions of one full run: payments, an approval, a refusal by the company and four refusals by the contract.
 
 Two genuine receipts from 2018, published by a third party for testing, were also checked: the official copy accepts
