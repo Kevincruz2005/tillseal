@@ -1,6 +1,6 @@
 [package]
-name = "receipt"
-type = "bin"
+name = "shared"
+type = "lib"
 authors = [""]
 
 [dependencies]

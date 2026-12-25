@@ -1,40 +1,36 @@
-// Proves: "I hold a receipt sealed by a listed Austrian till, for this total, inside these dates."
-// Public: the total, the dates, the claimer, the till list's root, a one-time code and the receipt locked for the company.
+// Proves: "A listed food till sealed a receipt dated `day`, and my lunch card now holds `amount` more."
+// The receipt, the till, the worker and the card stay private.
+use shared::{card, climb, DEPTH, hash2, keys};
 use std::embedded_curve_ops::{EmbeddedCurvePoint, EmbeddedCurveScalar, fixed_base_scalar_mul, multi_scalar_mul};
-use std::hash::{poseidon2_permutation, sha256_compression};
+use std::hash::sha256_compression;
 
 global BODY: u32 = 168; // longest receipt text (without its signature) that fits four SHA-256 blocks
 global CHARS: u32 = 224; // the same text in base64url
 global MSG: u32 = 256;
-global DEPTH: u32 = 20; // room for about a million tills
-global COPY: u32 = 8; // the receipt text and its signature, 31 bytes a field
+global COPY: u32 = 7; // the receipt text, 31 bytes a field, then the card's owner
+global YEAR: u64 = 176000; // cents: 8 euro on each of 220 workdays, the most that stays tax-free (LStR 95a)
 global HEAD: [u8; 21] = "eyJhbGciOiJFUzI1NiJ9.".as_bytes();
 global URL: [u8; 64] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_".as_bytes();
 global IV: [u32; 8] = [
     0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
 ];
 
-/// The same two-input sponge as Stellar's poseidon2_hash, so the contract can build the tree.
-fn hash2(a: Field, b: Field) -> Field {
-    poseidon2_permutation([a, b, 0, 0x20000000000000000])[0]
-}
-
-/// Encrypts the receipt so that only the company's secret opens it.
-fn lock(body: [u8; BODY], signature: [u8; 64], company: [Field; 2], secret: Field) -> ([Field; 2], [Field; COPY]) {
-    assert(secret != 0);
-    let s = EmbeddedCurveScalar::from_field(secret);
-    let shared = multi_scalar_mul([EmbeddedCurvePoint { x: company[0], y: company[1] }], [s]);
+/// Encrypts the receipt and the card's owner so that only the tax adviser's secret opens them.
+fn lock(body: [u8; BODY], owner: Field, adviser: [Field; 2], ephemeral: Field) -> ([Field; 2], [Field; COPY]) {
+    assert(ephemeral != 0);
+    let s = EmbeddedCurveScalar::from_field(ephemeral);
+    let shared = multi_scalar_mul([EmbeddedCurvePoint { x: adviser[0], y: adviser[1] }], [s]);
     let key = hash2(shared.x, shared.y);
     let mut copy = [0; COPY];
-    for i in 0..COPY {
+    for i in 0..COPY - 1 {
         let mut v = 0;
         for k in 0..31 {
             let at = 31 * i + k;
-            let byte = if at < BODY { body[at] } else if at < BODY + 64 { signature[at - BODY] } else { 0 };
-            v = v * 256 + byte as Field;
+            v = v * 256 + if at < BODY { body[at] as Field } else { 0 };
         }
         copy[i] = v + hash2(key, i as Field);
     }
+    copy[COPY - 1] = owner + hash2(key, (COPY - 1) as Field);
     let r = fixed_base_scalar_mul(s);
     ([r.x, r.y], copy)
 }
@@ -178,13 +174,15 @@ fn half(b: [u8; 32], from: u32) -> Field {
     v
 }
 
-/// Returns (root of the till list, one-time code, the sender's half of the key, the locked receipt).
+/// Returns (root of the till list, the receipt's one-time code, the sender's half of the key, the locked copy,
+/// [root of the card list, the old card's one-time code, the new card, the day's one-time code]).
 fn main(
-    cents: pub u64,
-    from: pub u64,
-    to: pub u64,
-    who: pub Field,
-    company: pub [Field; 2],
+    amount: pub u64,
+    day: pub u64,
+    meal: pub u64, // the company's limit for a restaurant, in cents
+    grocery: pub u64, // and for a grocery shop
+    scope: pub Field, // the contract and pot this proof is for
+    adviser: pub [Field; 2],
     body: [u8; BODY],
     len: u32,
     time_at: u32,
@@ -194,24 +192,40 @@ fn main(
     key_y: [u8; 32],
     path: [Field; DEPTH],
     right: [bool; DEPTH],
-    secret: Field,
-) -> pub (Field, Field, [Field; 2], [Field; COPY]) {
+    kind: u8, // 1 a restaurant's till, 2 a grocery shop's
+    worker: Field,
+    n: u32, // how many times the card was used before
+    total: u64,
+    balance: u64,
+    card_path: [Field; DEPTH],
+    card_right: [bool; DEPTH],
+    ephemeral: Field,
+) -> pub (Field, Field, [Field; 2], [Field; COPY], [Field; 4]) {
     assert(len <= BODY);
     let r = read(body, len, time_at, turnover_at);
-    assert(r.cents == cents, "another total");
-    assert((r.time >= from) & (r.time <= to), "outside the dates");
-    assert(who != 0);
+    assert(r.time / 1000000 == day, "another day");
 
     let d = digest(body, len);
     assert(std::ecdsa_secp256r1::verify_signature(key_x, key_y, signature, d), "no real seal");
 
+    // The till list says what kind of shop this is. The printed issuer number must not be able to stand in for it.
+    assert((kind == 1) | (kind == 2), "not a food till");
+    r.issuer.assert_max_bit_size::<32>();
     let key = hash2(hash2(half(key_x, 0), half(key_x, 16)), hash2(half(key_y, 0), half(key_y, 16)));
-    let mut root = hash2(key, hash2(r.serial, r.issuer));
-    for i in 0..DEPTH {
-        let (a, b) = if right[i] { (path[i], root) } else { (root, path[i]) };
-        root = hash2(a, b);
-    }
+    let till_root = climb(hash2(key, hash2(r.serial, r.issuer + 4294967296 * (kind as Field))), path, right);
+
+    let limit = if kind == 1 { meal } else { grocery };
+    assert(amount == if r.cents < limit { r.cents } else { limit }, "another amount");
+
+    let (owner, name, seed) = keys(worker);
+    let old = card(owner, total, balance, hash2(seed, n as Field));
+    let sum = total + amount;
+    assert(sum <= YEAR, "more than a year of lunches");
+    let new = card(owner, sum, balance + amount, hash2(seed, (n + 1) as Field));
+
     // The whole signed text goes in, so knowing the shop and the receipt number is not enough to find it.
-    let (sender, copy) = lock(body, signature, company, secret);
-    (root, hash2(half(d, 0), half(d, 16)), sender, copy)
+    let used = hash2(half(d, 0), half(d, 16));
+    let (sender, copy) = lock(body, owner, adviser, ephemeral);
+    let cards = [climb(old, card_path, card_right), hash2(name, old), new, hash2(name, day as Field)];
+    (till_root, used, sender, copy, cards)
 }
