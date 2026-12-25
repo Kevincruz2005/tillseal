@@ -41,9 +41,10 @@ for (const [i, company] of [a, b].entries()) {
   pots.push({ pot: opened.value, company, invites });
 }
 const [one, two] = pots;
-const [ana, ben, cleo] = [randomSecret(), randomSecret(), randomSecret()];
+// Ana has a separate secret for the second company: one secret in two pots would tie the two cards together.
+const [ana, ben, cleo, anaElsewhere] = [randomSecret(), randomSecret(), randomSecret(), randomSecret()];
 for (const [name, worker, invite, pot] of [["Ana", ana, one.invites[0], one.pot], ["Ben", ben, one.invites[1], one.pot],
-  ["Cleo", cleo, one.invites[2], one.pot], ["Ana", ana, two.invites[0], two.pot]]) {
+  ["Cleo", cleo, one.invites[2], one.pot], ["Ana", anaElsewhere, two.invites[0], two.pot]]) {
   const { hash } = await chain.joinPot({ kit, id, pot, worker, invite });
   record(`${name} takes up a link and gets an empty card in pot ${pot}`, hash);
 }
@@ -73,7 +74,7 @@ const receipt = await practiceReceipt(restaurant, 1250n);
 const first = await prove(one.pot, ana, restaurant, receipt);
 record("proof made on this computer", undefined, { seconds: first.seconds });
 // These three must be made before the lunch is paid: afterwards no honest call like them passes.
-const elsewhere = (await prove(two.pot, ana, restaurant, receipt)).args;
+const elsewhere = (await prove(two.pot, anaElsewhere, restaurant, receipt)).args;
 const supper = (await prove(one.pot, ana, restaurant, await practiceReceipt(restaurant, 900n))).args;
 const [honestData, elsewhereData, supperData] = [await footprint(first.args), await footprint(elsewhere), await footprint(supper)];
 await refuse("the same proof, asking for 80 instead of 8", 16, { ...first.args, lunch: { ...first.args.lunch, cents: 8000n } }, honestData);
@@ -120,7 +121,7 @@ await assert.rejects(chain.proveSpend({ kit, id, pot: one.pot, worker: ana, to: 
 record("more than is left on the card gets no proof (on the device)");
 await send("REPORT: Ana tells payroll the year's total, moving nothing", "spend",
   await chain.proveSpend({ kit, id, pot: one.pot, worker: ana, to: wallet.publicKey(), report: true }));
-assert.equal(await chain.read(id, "report", { pot: one.pot, owner: anaOwner }), 800n);
+assert.equal((await chain.read(id, "report", { pot: one.pot, owner: anaOwner })).total, 800n);
 assert.equal(await balance(), 5n * TEUR);
 
 // ---- the copy that takes real Austrian receipts does not take practice tills ----

@@ -275,6 +275,7 @@ export async function joinPot({ kit, id, pot, worker, invite, by }) {
 }
 
 /** The card as it is now: how often it was used, this year's total and what is on it. */
+// shortcut: one network read per earlier use of the card; keep the last known place once a year of lunches is slow.
 export const cardState = ({ kit, id, pot, worker }) => kit.state(worker, (code) => read(id, "spent", { pot, code }));
 
 /** Makes a lunch proof on this device and returns the arguments of `claim`. */
@@ -325,8 +326,7 @@ export async function proveSpend({ kit, id, pot, worker, to, cents = 0n, report 
 }
 
 export async function claims(id, pot) {
-  const count = Number(await read(id, "claims", { pot }));
-  return Promise.all(Array.from({ length: count }, async (_, number) => ({ number, ...(await read(id, "claimed", { pot, number })) })));
+  return list(id, "Claim", [pot], Number(await read(id, "claims", { pot })));
 }
 
 // ---- the worker's passkey wallet, where a cash-out can go ----

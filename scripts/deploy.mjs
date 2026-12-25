@@ -2,7 +2,7 @@
 // Puts a fresh copy of everything on Stellar's TEST network and writes web/config.json. Needs the Stellar CLI (to build
 // the contracts) on the PATH or in STELLAR. The contracts have no admin and only the faucet can still make test euros.
 // One key is kept, outside the repository: the operator's, which may mark more tills as selling food and nothing else.
-// The practice copy's operator is the key below, public on purpose like the practice tills' own.
+// The practice copy's operator key is forgotten once the practice tills are listed, so its list never changes.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
