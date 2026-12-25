@@ -57,3 +57,62 @@ code, pre { font-family: var(--mono); font-size: 0.85rem; overflow-wrap: anywher
 [hidden] { display: none !important; }
 @media (max-width: 30rem) { .site nav a { padding: 0.5rem; font-size: 0.95rem; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* The receipt, the envelope, the lunch card and the stamps, on every page that shows them. */
+.receipt { position: relative; width: 16rem; max-width: 100%; transform: rotate(-2deg); }
+.receipt .paper { filter: drop-shadow(0 8px 16px rgb(22 33 62 / 0.16)); }
+.paper { background: #fff; padding: 1.25rem 1.25rem 1.5rem; font: 0.95rem/1.5 var(--mono); text-align: left;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%; }
+.paper p { margin: 0; overflow-wrap: anywhere; }
+.paper .shop { font-weight: 700; text-align: center; }
+.paper .small { text-align: center; color: var(--muted); font-size: 0.8rem; margin-bottom: 0.75rem; }
+.row { display: flex; justify-content: space-between; gap: 1rem; }
+.row.total { border-top: 2px dashed var(--line); margin-top: 0.5rem; padding-top: 0.5rem; font-weight: 700; font-size: 1.1rem; }
+.signed svg { flex: none; fill: var(--ink); }
+.envelope { position: relative; z-index: 1; height: 15rem; border-radius: 12px; padding: 1.25rem; text-align: left; display: flex; flex-direction: column; justify-content: space-between; gap: 0.75rem;
+  background: repeating-linear-gradient(45deg, rgb(39 70 216 / 0.14) 0 2px, transparent 2px 9px), repeating-linear-gradient(-45deg, rgb(39 70 216 / 0.14) 0 2px, transparent 2px 9px), #c6d6ff;
+  border: 2px solid var(--accent); box-shadow: 0 12px 24px rgb(22 33 62 / 0.16); }
+.sealed { align-self: flex-start; margin: 0; padding: 0.25rem 0.75rem; background: var(--accent); color: #fff; border-radius: 999px; font-size: 0.85rem; font-weight: 700; }
+.window { width: 15rem; max-width: 100%; background: #fff; border-radius: 8px; padding: 0.75rem 1rem; box-shadow: inset 0 2px 8px rgb(22 33 62 / 0.18); }
+.window p { margin: 0; font: 0.85rem var(--mono); color: var(--muted); }
+.window .amount { font: 700 2.5rem/1.15 var(--display); color: var(--ink); }
+.lunch-card { background: var(--accent); color: #fff; border-radius: 12px; padding: 1.25rem; display: flex; flex-direction: column; gap: 1.5rem; margin-top: 1.5rem; }
+.lunch-card strong { font: 700 2.5rem/1.1 var(--display); }
+.lunch-card small { font-size: 0.9rem; }
+.stamp { display: inline-block; background: #fff; color: var(--bad); border: 3px double currentColor; border-radius: 8px; padding: 0 0.5rem; font: 700 1.1rem var(--display); transform: rotate(-6deg); }
+.stamp.paid { color: var(--good); }
+.picture { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; justify-content: center; background: var(--pale); border-radius: 12px; padding: 1.25rem; margin: 1rem 0; }
+.picture .receipt { width: 14rem; }
+.picture .stamp { position: absolute; right: 0.5rem; bottom: 1rem; font-size: 1.4rem; z-index: 2; }
+.picture .receipt .paper { padding-bottom: 3.5rem; }
+.picture .envelope { width: 16rem; max-width: 100%; height: auto; padding: 0.75rem; }
+.picture .window { width: 100%; }
+.picture .window .amount { font-size: 1.75rem; }
+.picture .lunch-card { position: relative; width: 14rem; max-width: 100%; margin: 0; gap: 0.5rem; }
+.picture .lunch-card strong { font-size: 1.75rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) { .stamp.lands { animation: stamp 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) 0.2s backwards; } }
+@keyframes stamp { from { opacity: 0; transform: scale(2.2) rotate(-14deg); } }
+
+/* Pages that need the width. */
+main.wide { max-width: 64rem; }
+.lead { color: var(--muted); font-size: 1.1rem; }
+
+/* Demo: one step at a time, with the list to jump between them. */
+.demo { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 1rem; align-items: start; }
+.step-list { list-style: none; counter-reset: demo; margin: 0.75rem 0; padding: 0; display: grid; gap: 0.25rem; position: sticky; top: 1rem; }
+.step-list button { width: 100%; justify-content: flex-start; gap: 0.5rem; margin: 0; border-radius: 12px; color: var(--ink); text-align: left; counter-increment: demo; }
+.step-list button::before { content: counter(demo) "."; }
+.step-list button::after { margin-left: auto; font-weight: 700; }
+.step-list button[data-mark="running"]::after { content: "…"; }
+.step-list button[data-mark="paid"]::after, .step-list button[data-mark="done"]::after { content: "✓"; color: var(--good); }
+.step-list button[data-mark="refused"]::after { content: "✕"; color: var(--bad); }
+.step-list button[aria-current="step"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.step-list button[aria-current="step"]::after { color: #fff; }
+.panel h2:focus { outline: none; }
+.panel h2:focus-visible { outline: 3px solid var(--accent); }
+@media (max-width: 46rem) {
+  .demo { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .step-list { grid-template-columns: 1fr 1fr; position: static; }
+  .step-list button { font-size: 0.9rem; padding: 0.4rem 0.6rem; }
+}

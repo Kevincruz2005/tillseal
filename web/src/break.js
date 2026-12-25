@@ -1,12 +1,41 @@
 // The demo page: a throwaway company and three workers, valid claims, and invalid ones the contract must refuse.
 import * as chain from "./chain.js";
+import { envelope, lunchCard, picture, receiptPaper, stamp } from "./pictures.js";
 import { base64Bytes, parseReceipt, practiceDays, practiceReceipt, practiceTills } from "./receipt.js";
 import { $, day, el, hex, log, money, onPress, ready, short, showError, txLink, when } from "./ui.js";
 
 const { TEUR, Keypair } = chain;
 const state = {};
-const buttons = ["lunch", "more", "twice", "again", "shops", "cash", "record", "adviser"].map((id) => $("#" + id));
+const STEPS = ["lunch", "more", "twice", "again", "shops", "cash", "record", "adviser"];
+const buttons = STEPS.map((id) => $("#" + id));
 const group = () => buttons.filter((b) => !b.dataset.spent);
+const tab = (id) => $(`[data-step="${id}"]`);
+
+/** Shows one step. */
+function go(id, focus = true) {
+  for (const other of STEPS) {
+    $(`#panel-${other}`).hidden = other !== id;
+    if (other === id) tab(other).setAttribute("aria-current", "step");
+    else tab(other).removeAttribute("aria-current");
+  }
+  const next = STEPS[STEPS.indexOf(id) + 1];
+  $("#next").hidden = !next;
+  if (next) Object.assign($("#next"), { textContent: `Next: ${tab(next).textContent}`, value: next });
+  if (focus) $(`#panel-${id} h2`).focus();
+}
+
+/** A step's button. The job answers how it ended, for the mark in the list: "paid", "refused" or "done". */
+function action(id, job, settle) {
+  onPress($("#" + id), $(`#${id}-out`), async (box) => {
+    tab(id).dataset.mark = "running";
+    try {
+      tab(id).dataset.mark = (await job(box)) ?? "";
+    } catch (error) {
+      tab(id).dataset.mark = "";
+      throw error;
+    }
+  }, group, settle);
+}
 
 const tillOf = (kind) => practiceTills.filter((t) => t.kind === kind)[0];
 const cents = (n) => money(chain.unitsFromCents(BigInt(n)));
@@ -55,13 +84,14 @@ function steps(box) {
   return log(list);
 }
 
-/** A practice till rings up `amount` cents for this worker, and the device proves it for the card as it is, or as given. */
-async function prove(name, kind, amount, card) {
-  const till = tillOf(kind), qr = await practiceReceipt(till, amount);
-  const args = await chain.proveLunch({
+/** A practice till of this kind rings up `amount` cents. */
+const ring = (kind, amount) => practiceReceipt(tillOf(kind), amount);
+/** The device proves a receipt for this worker, for the card as it is, or as given. */
+function prove(name, kind, qr, card) {
+  const till = tillOf(kind);
+  return chain.proveLunch({
     kit: state.kit, id: state.id, pot: state.pot, worker: state.workers[name], qr, certificate: base64Bytes(till.certificate), issuer: till.issuer, card,
   });
-  return { args, qr };
 }
 /** An honest claim's footprint: a refused call cannot be simulated and borrows one. */
 const footprint = (args) => chain.footprint(state.id, "claim", args, state.probe);
@@ -75,89 +105,117 @@ async function send(fn, args) {
 const wallet = () => (state.wallet ??= chain.newAccount().catch((error) => ((state.wallet = undefined), Promise.reject(error))));
 const card = (name) => chain.cardState({ kit: state.kit, id: state.id, pot: state.pot, worker: state.workers[name] });
 
-async function refuse(box, args, data, expected, explanation) {
+/** Sends a claim the contract must refuse. The stamp appears only for the refusal this step is about. */
+async function refuse(box, args, data, expected, explanation, qr) {
   const { hash, error } = await chain.sendRefused(state.id, "claim", args, state.probe, data);
+  const asExpected = error.code === expected;
   box.append(
-    el("p", { className: "bad" }, `Refused: ${error.message}`),
-    error.code === expected && el("p", {}, explanation),
+    picture(receiptPaper(parseReceipt(qr), asExpected && "Refused")),
+    el("p", { className: "bad" }, asExpected ? `Refused: ${error.message}` : `Not the refusal this step is about: ${error.message}`),
+    ...(asExpected ? [el("p", {}, explanation)] : []),
     el("p", {}, txLink(hash, "See the refused transaction on stellar.expert")),
   );
+  return asExpected ? "refused" : undefined;
 }
 
-async function getLunch(box) {
-  if (state.paid) return box.append(el("p", { className: "muted" }, "Ana already had today's lunch money."));
+/** Ana's lunch. Not `asked` means another step needs it first: then no picture, as the stamp belongs to that step. */
+async function getLunch(box, asked = true) {
+  if (state.paid) {
+    box.append(el("p", { className: "muted" }, "Ana already had today's lunch money."));
+    return "paid";
+  }
   const step = steps(box);
-  let s = step("The restaurant's till rings up €12.50 and your device makes the proof…");
+  let s = step(`${asked ? "" : "First, Ana's lunch. "}The restaurant's till rings up €12.50 and your device makes the proof…`);
   const before = await card("ana");
-  const first = await prove("ana", 1, 1250n, before);
+  const qr = await ring(1, 1250n);
+  const args = await prove("ana", 1, qr, before);
   s.done("Proof made. It says: a listed restaurant, today, so €8.00.");
   s = step("Sending the claim from a brand-new account, so nothing ties it to Ana…");
-  const { hash, data } = await send("claim", first.args);
+  const { hash, data } = await send("claim", args);
   s.done("The claim went through.");
-  state.paid = { hash, args: first.args, data, before };
+  state.paid = { hash, args, data, before, qr };
+  tab("lunch").dataset.mark = "paid";
   wallet().catch(() => {}); // for the cash-out, made ahead of time
   const now = await card("ana");
+  if (asked) {
+    box.append(picture(receiptPaper(parseReceipt(qr), "Paid"), envelope(args.lunch.cents, args.lunch.day),
+      lunchCard("Ana's card", now.balance, before.balance)));
+  }
   box.append(
     el("p", { className: "good" }, `Ana's card now holds ${cents(now.balance)}. Only her device can see that.`),
     el("p", {}, txLink(hash, "See the lunch on stellar.expert")),
   );
+  return "paid";
 }
 
-onPress($("#lunch"), $("#lunch-out"), getLunch, group);
+action("lunch", (box) => getLunch(box));
 
-onPress($("#more"), $("#more-out"), async (box) => {
+action("more", async (box) => {
   const step = steps(box);
   let s = step("Making Cleo's honest proof for an €8.00 lunch…");
-  const { args } = await prove("cleo", 1, 1100n);
+  const qr = await ring(1, 1100n);
+  const args = await prove("cleo", 1, qr);
   const data = await footprint(args);
   s.done("The €8.00 claim would be accepted.");
   s = step("Sending the same proof, asking for €80.00…");
-  await refuse(box, { ...args, lunch: { ...args.lunch, cents: 8000n } }, data, 16,
-    "The proof says 800 cents. The contract builds the numbers to check from the claim itself, so another amount does not fit the proof.");
+  const ended = await refuse(box, { ...args, lunch: { ...args.lunch, cents: 8000n } }, data, 16,
+    "The proof says 800 cents. The contract builds the numbers to check from the claim itself, so another amount does not fit the proof.", qr);
   s.done("The contract answered.");
-}, group);
+  return ended;
+});
 
-onPress($("#twice"), $("#twice-out"), async (box) => {
-  if (!state.paid) await getLunch(box);
-  const { args, data } = state.paid;
-  await refuse(box, args, data, 13, "Every receipt leaves a one-time code. This one's is already there.");
-}, group);
+action("twice", async (box) => {
+  if (!state.paid) await getLunch(box, false);
+  const { args, data, qr } = state.paid;
+  return refuse(box, args, data, 13, "Every receipt leaves a one-time code. This one's is already there.", qr);
+});
 
-onPress($("#again"), $("#again-out"), async (box) => {
-  if (!state.paid) await getLunch(box);
+action("again", async (box) => {
+  if (!state.paid) await getLunch(box, false);
   const s = steps(box)("Another till receipt from today, and Ana's device makes a second proof…");
   // With the card from before the lunch, whose one-time code is public already. Her card as it is now would show the code
   // that her cash-out shows too, and so tie the lunch to her wallet.
-  const { args } = await prove("ana", 1, 900n, state.paid.before);
+  const qr = await ring(1, 900n);
+  const args = await prove("ana", 1, qr, state.paid.before);
   s.done("Proof made.");
   // This call was never acceptable, so it has no footprint of its own. It reads what the paid lunch read, but for these.
   const { args: { lunch: paid }, data } = state.paid;
-  await refuse(box, args, chain.patchFootprint(data, ["used", "card_root", "till_root"].map((k) => [paid[k], args.lunch[k]])), 14,
-    "Ana's device puts a code for this day into every proof. Nobody else can work it out, but the same code twice is visible.");
-}, group);
+  return refuse(box, args, chain.patchFootprint(data, ["used", "card_root", "till_root"].map((k) => [paid[k], args.lunch[k]])), 14,
+    "Ana's device puts a code for this day into every proof. Nobody else can work it out, but the same code twice is visible.", qr);
+});
 
-onPress($("#shops"), $("#shops-out"), async (box) => {
+action("shops", async (box) => {
   const step = steps(box);
   let s = step("The supermarket's till rings up €12.50 and your device makes the proof…");
-  const { args } = await prove("ben", 2, 1250n);
+  const qr = await ring(2, 1250n);
+  const args = await prove("ben", 2, qr);
   const { hash } = await send("claim", args);
   s.done("Ben's claim went through.", hash);
   const now = await card("ben");
-  box.append(el("p", { className: "good" }, `Ben's card holds ${cents(now.balance)}, not ${cents(800)}: the till list says this shop sells groceries.`));
+  box.append(
+    picture(receiptPaper(parseReceipt(qr), "Paid"), lunchCard("Ben's card", now.balance, 0n)),
+    el("p", { className: "good" }, `Ben's card holds ${cents(now.balance)}, not ${cents(800)}: the till list says this shop sells groceries.`),
+  );
   s = step("Now a receipt from a till nobody listed…");
-  await prove("cleo", 0, 900n).then(
+  const unlisted = await ring(0, 900n);
+  await prove("cleo", 0, unlisted).then(
     () => { throw new Error("This should have been refused, but a proof was made."); },
     (error) => {
       if (!/not on the list/.test(error.message)) throw error;
       s.done("Refused on the device.");
-      box.append(el("p", { className: "bad" }, `No proof: ${error.message}. The contract would refuse one made any other way.`));
+      box.append(
+        picture(receiptPaper(parseReceipt(unlisted), "Refused")),
+        el("p", { className: "bad" }, `No proof: ${error.message}. The contract would refuse one made any other way.`),
+        el("p", { className: "muted" }, "Nothing was sent, so there is no transaction to show."),
+      );
     },
   );
   $("#shops").dataset.spent = "1";
-}, group, () => ($("#shops").disabled = Boolean($("#shops").dataset.spent)));
+  return "done";
+}, () => ($("#shops").disabled = Boolean($("#shops").dataset.spent)));
 
-onPress($("#cash"), $("#cash-out"), async (box) => {
-  if (!state.paid) await getLunch(box);
+action("cash", async (box) => {
+  if (!state.paid) await getLunch(box, false);
   const step = steps(box);
   let s = step("Making a wallet and the proof that the card holds at least €5.00…");
   const to = (await wallet()).publicKey();
@@ -167,18 +225,28 @@ onPress($("#cash"), $("#cash-out"), async (box) => {
   const { hash } = await send("spend", args);
   s.done("Paid.", hash);
   const now = await card("ana");
-  box.append(el("p", { className: "good" }, `The wallet has ${money(await chain.balance(to))}. ${cents(now.balance)} stay on Ana's card.`));
-}, group);
+  const held = money(await chain.balance(to));
+  box.append(
+    picture(
+      lunchCard("Ana's card", now.balance, BigInt(now.balance) + 500n),
+      el("div", { className: "receipt" },
+        el("div", { className: "paper" }, el("p", { className: "shop" }, "Ana's new wallet"), el("p", { className: "row total" }, held)),
+        stamp("Paid"))),
+    el("p", { className: "good" }, `The wallet has ${held}. ${cents(now.balance)} stay on Ana's card.`),
+  );
+  return "paid";
+});
 
 const rows = (pairs) => el("dl", {}, ...pairs.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)]));
 
-onPress($("#record"), $("#record-out"), async (box) => {
-  if (!state.paid) await getLunch(box);
+action("record", async (box) => {
+  if (!state.paid) await getLunch(box, false);
   const tx = await chain.transaction(state.paid.hash);
   if (tx.status !== "SUCCESS") throw new Error("The server no longer has this transaction. Reload the page for a new one.");
   const { fn, args: [pot, lunch, proof] } = chain.decodeCall(tx.envelopeXdr);
   const holders = (await chain.read(state.id, "pot", { pot })).joined;
   box.append(
+    picture(envelope(lunch.cents, lunch.day)),
     el("h3", {}, "What anyone can see"),
     rows([
       ["Sent", `${when(tx.createdAt)}, function ${fn}, by an account made for this one send`],
@@ -195,10 +263,11 @@ onPress($("#record"), $("#record-out"), async (box) => {
     el("p", {}, "The limits: more than €2.00 can only be a restaurant, and exactly €2.00 suggests a grocery shop. With few card holders a day and an amount hide little. A cash-out shows its wallet and amount. Someone who holds the receipt, such as the shop, can work out its one-time code and find this claim."),
     el("p", {}, txLink(state.paid.hash, "Check it yourself on stellar.expert")),
   );
-}, group);
+  return "done";
+});
 
-onPress($("#adviser"), $("#adviser-out"), async (box) => {
-  if (!state.paid) await getLunch(box);
+action("adviser", async (box) => {
+  if (!state.paid) await getLunch(box, false);
   const { openCopy, randomSecret } = await import("./prover/index.js");
   const claims = await chain.claims(state.id, state.pot);
   const used = hex(state.paid.args.lunch.used);
@@ -207,6 +276,7 @@ onPress($("#adviser"), $("#adviser-out"), async (box) => {
   const r = parseReceipt(`${text}_`);
   const other = await openCopy(randomSecret(), claim.sender, claim.copy).then(() => "opened", () => "nothing");
   box.append(
+    picture(receiptPaper(r)),
     el("h3", {}, "With the adviser's key"),
     rows([
       ["Till", r.till], ["Receipt", r.number], ["Time", r.time.replace("T", " ")], ["Bill", cents(r.cents)],
@@ -215,7 +285,11 @@ onPress($("#adviser"), $("#adviser-out"), async (box) => {
     el("p", {}, `With any other key, the company's included: ${other}.`),
     el("p", { className: "muted" }, "The card number says whose lunch it was, to someone who knows the number. The adviser is trusted not to pass single lunches on."),
   );
-}, group);
+  return "done";
+});
 
 $("#retry").addEventListener("click", start);
+for (const id of STEPS) tab(id).addEventListener("click", () => go(id));
+$("#next").addEventListener("click", () => go($("#next").value));
+go("lunch", false);
 if (ready()) start();
