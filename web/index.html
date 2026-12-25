@@ -8,6 +8,7 @@
     <title>TillSeal: private lunch allowances</title>
     <link rel="stylesheet" href="./src/style.css" />
     <link rel="stylesheet" href="./src/landing.css" />
+    <script type="module" src="./src/landing.js"></script>
   </head>
   <body class="landing">
     <header class="site">
@@ -21,15 +22,18 @@
     </header>
     <main>
       <section class="hero" aria-labelledby="h-hero">
-        <h1 id="h-hero">Your company pays for lunch. It never learns where you ate.</h1>
-        <p class="lead">Austrian tills must sign their receipts. Your own device proves your lunch from that signature, so your company gets the day and the amount. Only its tax adviser can open the receipt.</p>
-        <p class="actions">
-          <a class="button" href="./demo.html">Try the demo</a>
-          <a class="button plain" href="#how">How it works</a>
-        </p>
+        <div class="intro">
+          <h1 id="h-hero">Your company pays for lunch. It never learns where you ate.</h1>
+          <p class="lead">Austrian tills must sign their receipts. Your own device proves your lunch from that signature, so your company gets the day and the amount. Only its tax adviser can open the receipt.</p>
+          <p class="actions">
+            <a class="button" href="./demo.html">Try the demo</a>
+            <a class="button plain" href="#how">How it works</a>
+          </p>
+        </div>
 
-        <div class="stage">
-          <figure>
+        <div class="show">
+          <div class="scene play">
+            <figure class="mine">
             <div class="receipt" role="img" aria-label="Example receipt from Gasthaus Beispiel, 14 December 2026: schnitzel 9.80, apple juice 2.70, total 12.50 euro, signed by the till">
               <div class="paper">
                 <p class="shop">Gasthaus Beispiel</p>
@@ -39,92 +43,119 @@
                 <p class="row total"><span>Total €</span><span>12.50</span></p>
                 <p class="signed"><svg viewBox="0 0 21 21" width="42" height="42" aria-hidden="true"><path d="M0 0h7v7H0zm2 2v3h3V2zM14 0h7v7h-7zm2 2v3h3V2zM0 14h7v7H0zm2 2v3h3v-3zM9 1h3v2H9zm1 4h2v4h-2zM1 9h4v2H1zm6 0h2v3H7zm7 0h3v2h-3zm5 1h2v4h-2zM9 13h4v2H9zm6 0h2v3h-2zM9 17h2v4H9zm5 1h3v3h-3zm4-1h3v2h-3z"/></svg> Signed by the till</p>
               </div>
+              <span class="scan" aria-hidden="true"></span>
             </div>
-            <figcaption>Your receipt</figcaption>
-          </figure>
+              <figcaption>Your receipt</figcaption>
+            </figure>
 
-          <svg class="arrow" viewBox="0 0 48 24" width="48" height="24" aria-hidden="true"><path d="M2 12h42M34 3l10 9-10 9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-
-          <figure>
-            <div class="post" role="img" aria-label="A sealed envelope. Its window shows: lunch allowance 8.00 euro, Monday 14 December 2026. The receipt is sealed inside.">
-              <div class="letter" aria-hidden="true">
-                <p class="shop">Gasthaus Beispiel</p>
-                <p class="small">14.12.2026, 12:41</p>
-                <p class="row total"><span>Total €</span><span>12.50</span></p>
-              </div>
-              <div class="envelope">
-                <p class="sealed">Receipt sealed inside</p>
-                <div class="window">
-                  <p>Lunch allowance</p>
-                  <p class="amount">€8.00</p>
-                  <p>Mon 14 Dec 2026</p>
+            <figure class="theirs">
+              <div class="post" role="img" aria-label="A sealed envelope. Its window shows: lunch allowance 8.00 euro, Monday 14 December 2026. The receipt is sealed inside.">
+                <div class="letter" aria-hidden="true">
+                  <p class="shop">Gasthaus Beispiel</p>
+                  <p class="small">14.12.2026, 12:41</p>
+                  <p class="row total"><span>Total €</span><span>12.50</span></p>
                 </div>
+                <div class="envelope">
+                  <div class="window">
+                    <p>Lunch allowance</p>
+                    <p class="amount">€8.00</p>
+                    <p>Mon 14 Dec 2026</p>
+                  </div>
+                </div>
+                <div class="flap"></div>
+                <div class="seal"><img src="./logo.svg" alt="" width="32" height="32" /></div>
               </div>
-            </div>
-            <figcaption>What your company gets</figcaption>
-          </figure>
+              <figcaption>What your company gets</figcaption>
+            </figure>
+          </div>
+          <button type="button" class="plain" id="again" hidden>Play again</button>
         </div>
       </section>
 
-      <section id="how" aria-labelledby="h-how">
-        <h2 id="h-how">How it works</h2>
-        <ol class="three">
-          <li>
-            <svg viewBox="0 0 96 96" width="96" height="96" aria-hidden="true" class="draw"><path class="fill" d="M28 14h40v68l-6.7-5-6.6 5-6.7-5-6.7 5-6.6-5-6.7 5z"/><path d="M28 14h40v68l-6.7-5-6.6 5-6.7-5-6.7 5-6.6-5-6.7 5zM37 28h22M37 38h22M37 48h12"/><path d="M38 58h8v8h-8zM52 58h6M52 66h6"/></svg>
-            <h3>Eat and scan</h3>
-            <p>Scan the signed code on your receipt. It is read on your own device.</p>
-          </li>
-          <li>
-            <svg viewBox="0 0 96 96" width="96" height="96" aria-hidden="true" class="draw"><rect class="fill" x="26" y="10" width="44" height="76" rx="8"/><rect x="26" y="10" width="44" height="76" rx="8"/><path d="M42 18h12M48 36l13 5v9c0 9-6 14-13 17-7-3-13-8-13-17v-9z"/><path d="m42 51 4 4 8-8"/></svg>
-            <h3>Your device proves it</h3>
-            <p>It proves that a listed till signed the receipt, without showing the shop or the bill.</p>
-          </li>
-          <li>
-            <svg viewBox="0 0 96 96" width="96" height="96" aria-hidden="true" class="draw"><rect class="fill" x="12" y="24" width="72" height="48" rx="8"/><rect x="12" y="24" width="72" height="48" rx="8"/><path d="M12 38h72M22 56h20M22 63h12"/><circle cx="68" cy="58" r="7"/></svg>
-            <h3>Money lands on your card</h3>
-            <p>Up to €8 goes onto a card whose balance only your device can read. Cash out when you like.</p>
-          </li>
-        </ol>
+      <section id="how" class="how" aria-labelledby="h-how">
+        <div class="pin">
+          <h2 id="h-how">How it works</h2>
+          <ol class="three">
+            <li>
+              <div class="art scanning" aria-hidden="true">
+                <div class="mini"><b>Gasthaus Beispiel</b><i></i><i></i><i class="qr"></i><span class="scan"></span></div>
+              </div>
+              <div><h3>Eat and scan</h3><p>Scan the signed code on your receipt. It is read on your own device.</p></div>
+            </li>
+            <li>
+              <div class="art proving" aria-hidden="true">
+                <p><span>Shop</span><i></i></p>
+                <p><span>Time</span><i></i></p>
+                <p><span>Bill</span><i></i></p>
+                <p class="ok">✓ Signed by a listed till</p>
+              </div>
+              <div><h3>Your device proves it</h3><p>It proves that a listed till signed the receipt, without showing the shop or the bill.</p></div>
+            </li>
+            <li>
+              <div class="art landing-money" aria-hidden="true">
+                <span class="coin">+ €8.00</span>
+                <div class="lunch-card"><span>Your lunch card</span><strong>€8.00</strong></div>
+              </div>
+              <div><h3>Money lands on your card</h3><p>Up to €8 goes onto a card whose balance only your device can read. Cash out when you like.</p></div>
+            </li>
+          </ol>
+          <div class="progress" aria-hidden="true"></div>
+        </div>
       </section>
 
       <section aria-labelledby="h-see">
         <h2 id="h-see">One lunch, three views</h2>
         <div class="bento">
-          <div class="tile you">
+          <div class="tile you" data-reveal>
             <h3>You</h3>
-            <p>The whole receipt, and what is on your card. Only your device can read the balance.</p>
-            <div class="lunch-card">
-              <span>Your lunch card</span>
-              <strong>€8.00</strong>
-            </div>
-          </div>
-          <div class="tile">
-            <h3>Your company</h3>
-            <p class="slip"><span>Mon 14 Dec</span><strong>€8.00</strong></p>
-            <p>Also a worker's total for the year, once the worker sends it.</p>
-          </div>
-          <div class="tile">
-            <h3>The company's tax adviser</h3>
-            <p>Can read the whole receipt and the card number, so payroll records can be kept.</p>
-            <dl>
+            <p>The whole receipt. Only your device can read what is on your card.</p>
+            <dl class="paper">
+              <dt>Day</dt><dd>Mon 14 Dec</dd>
+              <dt>Time</dt><dd>12:41</dd>
               <dt>Till</dt><dd>BEISPIEL-1</dd>
               <dt>Receipt</dt><dd>4711</dd>
-              <dt>Time</dt><dd>14 Dec 2026, 12:41</dd>
               <dt>Bill</dt><dd>€12.50</dd>
-              <dt>Paid</dt><dd>€8.00</dd>
               <dt>Card</dt><dd>1f3a…9c2e</dd>
+              <dt>Paid</dt><dd>€8.00</dd>
+            </dl>
+          </div>
+          <div class="tile" data-reveal>
+            <h3>Your company</h3>
+            <p>The day and the amount. Everything else stays black.</p>
+            <dl class="paper">
+              <dt>Day</dt><dd>Mon 14 Dec</dd>
+              <dt>Time</dt><dd class="hide" style="--i: 1"><span aria-hidden="true">12:41</span><span class="sr-only">hidden</span></dd>
+              <dt>Till</dt><dd class="hide" style="--i: 2"><span aria-hidden="true">BEISPIEL-1</span><span class="sr-only">hidden</span></dd>
+              <dt>Receipt</dt><dd class="hide" style="--i: 3"><span aria-hidden="true">4711</span><span class="sr-only">hidden</span></dd>
+              <dt>Bill</dt><dd class="hide" style="--i: 4"><span aria-hidden="true">€12.50</span><span class="sr-only">hidden</span></dd>
+              <dt>Card</dt><dd class="hide" style="--i: 5"><span aria-hidden="true">1f3a…9c2e</span><span class="sr-only">hidden</span></dd>
+              <dt>Paid</dt><dd>€8.00</dd>
+            </dl>
+            <p>Later, a worker's total for the year, once the worker sends it.</p>
+          </div>
+          <div class="tile" data-reveal>
+            <h3>The company's tax adviser</h3>
+            <p>Opens the receipt with a key, so payroll records can be kept.</p>
+            <dl class="paper">
+              <dt>Day</dt><dd>Mon 14 Dec</dd>
+              <dt>Time</dt><dd class="unlock" style="--i: 1">12:41</dd>
+              <dt>Till</dt><dd class="unlock" style="--i: 2">BEISPIEL-1</dd>
+              <dt>Receipt</dt><dd class="unlock" style="--i: 3">4711</dd>
+              <dt>Bill</dt><dd class="unlock" style="--i: 4">€12.50</dd>
+              <dt>Card</dt><dd class="unlock" style="--i: 5">1f3a…9c2e</dd>
+              <dt>Paid</dt><dd>€8.00</dd>
             </dl>
           </div>
         </div>
       </section>
 
-      <section aria-labelledby="h-no">
+      <section class="nope" aria-labelledby="h-no" data-reveal>
         <h2 id="h-no">What gets refused</h2>
         <ul class="refusals">
-          <li><span class="stamp">Refused</span>Asking for €80 instead of €8</li>
-          <li><span class="stamp">Refused</span>Using the same receipt twice</li>
-          <li><span class="stamp">Refused</span>A second lunch on the same day</li>
-          <li><span class="stamp">Refused</span>A till that is not on the list</li>
+          <li style="--i: 0"><span class="stamp">Refused</span>Asking for €80 instead of €8</li>
+          <li style="--i: 1"><span class="stamp">Refused</span>Using the same receipt twice</li>
+          <li style="--i: 2"><span class="stamp">Refused</span>A second lunch on the same day</li>
+          <li style="--i: 3"><span class="stamp">Refused</span>A till that is not on the list</li>
         </ul>
         <p>Try each one in the <a href="./demo.html">demo</a>.</p>
       </section>

@@ -31,7 +31,8 @@ Fonts are served from this site, as the pages allow no other origin's files.
 
 ## Rules
 
-- Motion eases in and out: things rise as they appear, buttons answer a press, the landing page reveals on scroll. None with
-  reduced motion, nothing loops, and the resting state is the finished picture.
+- Motion tells the product's story: the hero plays once ("Play again" repeats it), "How it works" advances with scroll, the
+  views black out and unlock, the refusals stamp. Nothing loops. None with reduced motion, and without JavaScript or
+  animation the page shows the finished picture.
 - Examples use invented shops and no real receipt code.
 - No claim that `../docs/design.md` does not support.
