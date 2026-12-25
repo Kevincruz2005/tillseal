@@ -1,13 +1,17 @@
 # TillSeal
 
-A company locks trip money. Anna scans an Austrian receipt, her phone proves privately that it is real, and she is
-paid in seconds. AI can fake a photo of a receipt, but not the signature from the shop's till.
+Your company pays for lunch. It never learns where you ate.
 
 Austrian tills must sign every receipt (the RKSV law) and print the signature as a QR code. TillSeal checks that
-signature inside a zero-knowledge proof, so a Stellar contract can pay without the receipt ever being published.
+signature inside a zero-knowledge proof on the worker's own device, and a Stellar contract adds the lunch money to the
+worker's hidden card. The receipt, the shop and the card are never published. AI can fake a photo of a receipt, but not
+the signature from the shop's till.
 
-It is for companies that pay back travel costs for trips in Austria. It runs on Stellar's **test network** with
-**test money** (TEUR, worth nothing). No company has asked for it yet.
+It is for employers in Austria that give lunch money: up to €8 a day at restaurants and €2 at grocery shops is free of
+income tax ([LStR 2002, Rz 93–96](https://findok.bmf.gv.at/findok/volltext?dokumentId=d740b08f-cf0e-44e6-bc5a-a512ce488721&segmentId=0465e415-0bc3-42e6-958b-393183d55aed&indexName=findok-bmf)),
+today mostly handled with voucher apps that see where every employee eats. Whether a payout in a stablecoin counts is
+**not confirmed**. It runs on Stellar's **test network** with **test money** (TEUR, worth nothing). No company has asked
+for it yet.
 
 ## How to run
 
@@ -18,100 +22,120 @@ command (no settings, keys or environment variables):
 npm run demo
 ```
 
-Then open the address it prints. The first page, "Try to break it", needs no wallet or sign-up: it makes two throwaway
-companies and a traveller for you (35 to 45 seconds), then:
+Then open the address it prints. The first page, "Try to break it", needs no wallet or sign-up: it makes a throwaway
+company and three workers for you (about half a minute), then:
 
 | Button | What happens |
 | --- | --- |
-| Get paid | A practice till rings up €20, your computer makes the proof, the pot pays |
-| Change €20 to €200 | The contract refuses: the proof does not fit |
-| Claim again at the second company | Refused: the receipt was already used |
-| Use an old receipt | Refused: only today and the two days before count |
-| Read the public record | What a stranger can and cannot learn from the payment |
+| Lunch | A practice restaurant rings up €12.50, your computer makes the proof, €8.00 goes onto Ana's card |
+| Ask for €80 instead of €8 | The contract refuses: the proof does not fit |
+| Use the same receipt again | Refused: the receipt was already used |
+| A second lunch on the same day | Refused, without the contract knowing it is Ana |
+| A supermarket, and a shop that sells no food | €2.00 only; then no proof at all |
+| Cash out | €5.00 from the card to a wallet |
+| Read the public record | What a stranger, or the boss, can and cannot learn |
+| What the tax adviser reads | The adviser opens the receipt; no other key can |
 
-Refusals are real transactions you can open on stellar.expert. "Use the app as a company" leads to the full app: create
-a trip, send each person their link; they sign in with a passkey, scan or paste a receipt, claim, and send the money on.
+Refusals are real transactions you can open on stellar.expert.
+
+The full app has a page for each person: the **tax adviser** makes a key; the **company** opens a pot with that key and
+sends each person a link; the **worker** takes up the link, scans receipts, cashes out to a passkey wallet or any
+account, and tells payroll the year's total; the adviser reads the receipts.
 
 ## How it works
 
-1. **Till list.** Anyone may add a till by handing the contract its certificate. The contract checks the issuer's
-   RSA-4096 signature on it. Nobody can remove one.
-2. **Trip.** The company locks money and sets the dates, a limit per receipt and per person, and whose paid receipts it
-   also refuses. That works one way: two companies must each name the other.
-3. **Claim.** The traveller's own device proves: a listed till signed this receipt, for this amount, inside these
-   dates, for this person, and here is its one-time code. The contract builds the 18 public values itself and checks the
-   proof.
-4. **Company copy.** The proof also shows that an encrypted copy of the receipt, stored with the claim, is the same
-   receipt. Only the company can open it.
-5. **Over the limit.** The money is set aside until the company says yes or no. No answer in 7 days: anyone can return
-   it to the pot, and the receipt is free again.
+1. **Food tills.** A till is listed with its certificate, on which the contract checks the issuer's RSA-4096 signature,
+   and with the operator's word that it sells meals or groceries. Nobody can remove one. The operator has no say over
+   money.
+2. **Pot.** The company locks money and sets the dates (one calendar year), the limit per lunch, the days of the week,
+   holidays, and the tax adviser's public key.
+3. **Card.** Each worker's link gives them one card: a commitment to an owner, this year's total and the balance, made
+   from a secret that never leaves their device. The contract starts it empty.
+4. **Lunch.** The device proves: a listed till signed this receipt on this day; the payout is the bill or the limit for
+   that kind of shop; my card now holds that much more; the year stays at or under €1,760 (220 × €8). It also gives
+   one-time codes for the receipt, the day and the old card. Nobody signs the transaction: the proof is the permission,
+   and it can only change its own card. The contract builds the 22 public values itself.
+5. **Adviser copy.** The proof shows that an encrypted copy, stored with the claim, holds this receipt and this card's
+   number. Only the adviser's key opens it.
+6. **Cash out or report.** A second, small proof takes money off the card without saying which card, or tells the card
+   number and year's total for the payroll slip (L16).
 
-Code: `circuit/` (Noir), `contracts/` (Soroban: the contract, the proof checker, a test-money faucet), `web/` (the
-pages and on-device proving, UltraHonk from Barretenberg 6.1.0).
+The company cannot take back money that is on a card. After the pot closes it gets back only what reached no card.
+
+Code: `lunch/`, `card/`, `open/`, `shared/` (Noir), `contracts/` (Soroban: the contract, the proof checker, a test-money
+faucet), `web/` (the pages and on-device proving, UltraHonk from Barretenberg 6.1.0).
 
 ## On Stellar testnet
 
 | | Contract |
 | --- | --- |
-| Practice copy (practice tills only) | `CC7UUPCC4OHO7MT5C75TRXRRDYRDCBFCIUUVBRQGQKEXV2IXRWHEV2PT` |
-| Official copy (A-Trust and PrimeSign only) | `CCN3D5PHWKRCMTC2LQIDVUUZG5DVNU7ICV2KNUDTEHFRGNFE7UJZUPIA` |
-| Proof checker | `CCGXI7FRMDLFGZHO4ANGU2XUKVGPP7HELTGNE3ZQVTFZ7JR7JZST2GDQ` |
-| Test euro (TEUR) | `CD5HHIBZWOCVQ434BBEHCM62KNS3MHRK65IOXIPJ6KLIPZ6IN3SE5U4O` |
+| Practice copy (practice tills only) | `CCIT4ANO5V5ZURH5326KOQKO53ZPI7JO3CAWUQXCBOOJPKEMUMXTUPYN` |
+| Official copy (A-Trust and PrimeSign only) | `CACGNOPFXUZZE4ZG5XH74HFAVBDRWJEPR4FWM25GCY7Y7H3C7VDGKHFA` |
+| Checker for lunch proofs | `CBNOXEFZQ6HJGKH5TWGMIR6GPNAQRRMMMOTH7QH3YHHVT4B2LIZGTGZY` |
+| Checker for card proofs | `CDGZSFE24PTHLF2JWR4F2FVIG5FSCRMDO4GSPHPAFYA2QZNDGHG4FKEI` |
+| Test euro (TEUR) | `CDLYVJ5AII6GV5DIT2RDVTEQZOQ42SAUAYJ7QLA7BQWWWFAW7V3BRTB4` |
 
-The other addresses are in `web/config.json`. The two copies of TillSeal and the proof checker have no admin and cannot be upgraded. The test euro's only admin
-is the faucet, which can do nothing but make more of it. [`evidence.json`](evidence.json)
-links the transactions of one full run: payments, an approval, a refusal by the company and four refusals by the contract.
+The other addresses are in `web/config.json`. No contract can be upgraded, and nobody can move a pot's money by hand.
+The only powers left are the operator's, to list more food tills, and the faucet's, to make more test money.
+[`evidence.json`](evidence.json) links the transactions of one full run: two lunches, a cash-out, a report and five
+refusals by the contract.
 
 Two genuine receipts from 2018, published by a third party for testing, were also checked: the official copy accepts
-their till certificates, and a proof made from each passes the deployed checker. Both were simulated only, and neither
-receipt is in this project.
+their till certificates, and a lunch proof made from each passes the deployed checker. Both were simulated only, and
+neither receipt is in this project.
 
 ## Measured
 
 | | |
 | --- | --- |
-| The proof alone, Chrome on a laptop | 2 to 3 seconds |
-| The app's "Make the proof" button, network reads included | 3 to 5 seconds |
-| The proof alone, mid-range Android phone (outside the app) | 5 to 6 seconds |
-| A claim, sent to confirmed | 3 to 13 seconds |
-| A claim on chain | about 113 million of 400 million instructions |
-| The first page: setup, then "Get paid" | 35 to 45 seconds, then 15 to 20 |
+| Lunch proof, Chrome on a 16-core laptop | about 1.6 seconds (2.4 the first time) |
+| Cash-out or report proof, same laptop | about 0.2 seconds |
+| A lunch, cash-out or report, sent to confirmed | 4 to 11 seconds |
+| A lunch on chain | about 136 million of 400 million instructions |
+| A cash-out on chain | about 125 million |
+| The first page: until the first button, then "Get lunch money" | about 30 seconds, then 25 |
 
 ## What anyone sees
 
-**Public:** the amount, the wallet paid, the trip, the time of the claim, the three days the purchase may fall in, a
-one-time code and the encrypted copy.
+**Public:** the pot, each lunch's day and amount, one-time codes, the encrypted copy, how many people hold a card. For a
+cash-out, the wallet and the amount. For a report, the card number and its total; the company knows whose number that is.
 
-**Hidden:** the exact time, the receipt number, and which shop, though only among the tills listed when the proof was
-made. The ledger shows how many that was. The date can roughly be guessed. The company reads the whole receipt, and a shop that holds one can work out its code and find the payment.
+**Hidden:** who had lunch and on which card, which shop, the bill, the time, the receipt, and what is on any card.
+
+**What can still be guessed:** more than €2.00 can only be a restaurant, and exactly €2.00 suggests a grocery shop. With
+few card holders, a day and an amount may point to one person; a company that sends one link knows. Cashing out right
+after an unusual lunch ties the wallet to it. Someone who holds a receipt, such as the shop, can work out its one-time
+code and find the claim. The network server a browser talks to sees which entries it asks for.
 
 ## Limits
 
 - Austria only, and only receipts with a signed QR code. Not every seller issues them.
 - A till cannot be forged without its key, but a dishonest shop can sign a sale that never happened.
-- The proof cannot show who paid at the till.
-- The app does not fetch a till's certificate. Before the first claim from a till that is not listed, someone has to get
-  its certificate and upload it.
-- A shop is hidden only among the tills listed before the claim's proof. The official copy starts with none: its first
-  claims would name their shops until many tills are listed. Listing a till just before claiming narrows it further.
-- The company's copy includes the till's signature, so a company that read a receipt could claim it itself somewhere
-  that does not refuse its receipts.
+- The proof cannot show who paid at the till: a found or borrowed receipt can be claimed.
+- A receipt lists no items, so alcohol and the like cannot be excluded.
+- What a till sells is one operator's word, per till.
+- The contract cannot check who holds the adviser's key. A company that made it could read the receipts.
+- The yearly cap is per card: two employers, or two pots, give two caps. Companies can refuse each other's receipts.
 - A sale undone later by a separate cancellation receipt can still be claimed with the first receipt.
+- On testnet each lunch is sent by a new account. A real deployment needs a relayer that does not link them.
+- The app does not fetch a till's certificate, and the official copy starts with no tills listed
+  (`scripts/list-till.mjs`).
 - The third Austrian issuer, Globaltrust, is not included.
-- No recovery: a passkey wallet and a company's keys live in one browser. Lose it and they are gone.
-- The proof checker is [Nethermind's `ultrahonk_soroban_verifier`](https://crates.io/crates/ultrahonk_soroban_verifier)
-  0.2.0-beta.1. It is a beta; the published audit covers an older version.
+- A worker's card lives in one browser and one backup code. Lose both and the money on it is gone.
+- The circuits are not audited. The proof checker is [Nethermind's
+  `ultrahonk_soroban_verifier`](https://crates.io/crates/ultrahonk_soroban_verifier) 0.2.0-beta.1; its published audit
+  covers an older version.
 - Storage on the test network was extended to about half a year from 25 December 2026, and the network can be reset.
 
 ## Not done
 
-The app has not been tried on a phone or an iPhone, camera scanning has not been tried on a printed
-receipt, and passkeys were tried with a simulated fingerprint sensor.
+The app has not been tried on a phone or an iPhone, camera scanning has not been tried on a printed receipt, and
+passkeys were tried with a simulated fingerprint sensor.
 
 ## Develop
 
 ```sh
-npm test                     # pages and prover (BB=/path/to/bb also runs the native proof check)
+npm test                     # pages and proofs (BB=/path/to/bb also runs the native proof check)
 cargo test                   # contracts
 node scripts/replay.mjs      # the whole story on testnet, writes evidence.json
 node scripts/deploy.mjs      # a fresh copy of everything, writes web/config.json (needs Rust and the Stellar CLI)
