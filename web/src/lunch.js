@@ -69,12 +69,17 @@ onPress($("#refresh"), $("#join-out"), async (box) => {
   box.replaceChildren();
 }, cardButtons);
 
-$("#use-backup").addEventListener("click", async () => {
+// A code replaces the one in this browser, so it must never lose a card: only a code with a card here is taken, and
+// only by a browser that has none.
+onPress($("#use-backup"), $("#backup-out"), async () => {
   const code = $("#restore").value.trim();
-  if (!/^0x[0-9a-f]{64}$/.test(code)) return showError($("#backup-out"), new Error("A backup code is 0x and 64 characters."));
+  if (!/^0x[0-9a-f]{64}$/.test(code)) throw new Error("A backup code is 0x and 64 characters.");
+  if (joined) throw new Error("This browser already has a card in this pot, so nothing was changed.");
+  const [cards, restored] = await Promise.all([chain.cardLeaves(id, pot), chain.cardState({ kit, id, pot, worker: code })]);
+  if (!cards.some((c) => hex(c) === hex(restored.card))) throw new Error("This code has no card in this pot. Nothing was changed.");
   localStorage.setItem(slot(), code);
   location.reload();
-});
+}, cardButtons);
 
 // ---- the receipt ----
 
