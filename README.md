@@ -9,10 +9,10 @@ signature inside a zero-knowledge proof, so a Stellar contract can pay without t
 It is for companies that pay back travel costs for trips in Austria. It runs on Stellar's **test network** with
 **test money** (TEUR, worth nothing). No company has asked for it yet.
 
-## Try it
+## How to run
 
 Open **<https://bonafide-five.vercel.app>**. Or run it yourself: it needs Node 22.12 or newer and, from a fresh copy, one
-command:
+command (no settings, keys or environment variables):
 
 ```sh
 npm run demo
