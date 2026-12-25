@@ -16,7 +16,8 @@
     "y": "RKwyoAXhh7f8ravEnfBoAKWxH9I6X_Vu0RB9dGwgLSY",
     "crv": "P-256",
     "d": "KyPzKZQtoAlEKHTiAnpitgLcjOmhpAPsSeteW_isJHE"
-   }
+   },
+   "kind": 1
   },
   {
    "id": "PRACTICE02",
@@ -29,7 +30,8 @@
     "y": "g3MzRY3aCwlXcvvrnhwtIjXqdJHnU9SMxQgM-GC0diU",
     "crv": "P-256",
     "d": "gnettNoQ6uIvLNHI4CisTWe0HMQMqeoveEhMvhwuh7U"
-   }
+   },
+   "kind": 1
   },
   {
    "id": "PRACTICE03",
@@ -42,7 +44,8 @@
     "y": "yQppsrc1U9Gb1Yd_rYUeu-pecsROsjLABs2-HU2u-I0",
     "crv": "P-256",
     "d": "Y93SCSh3VU5v7WG7jwA0KPm6EBZLZg5rg38aHXfouQ8"
-   }
+   },
+   "kind": 1
   },
   {
    "id": "PRACTICE04",
@@ -55,7 +58,8 @@
     "y": "8rQM_CZNl2lLBbnIs2yAP8XWfQlDZ5iw48XkCU_1URM",
     "crv": "P-256",
     "d": "FsgHsbZ6UgTnFWm1c73ZNP7T0jBmCUa4SiSQoq4wTSI"
-   }
+   },
+   "kind": 1
   },
   {
    "id": "PRACTICE05",
@@ -68,7 +72,8 @@
     "y": "gjO1ono8ubsiB57CG8tbVfrZqcf9Q3lgW2drK-gRXWA",
     "crv": "P-256",
     "d": "jdjAnAiiUixdQZIYDALLU_J9_I8XJXSQbT3-l7AoA8A"
-   }
+   },
+   "kind": 1
   },
   {
    "id": "PRACTICE06",
@@ -81,7 +86,8 @@
     "y": "c2X8-rZv30ZVDOf01KGSFecRzpBgQs336LsIG92OFBw",
     "crv": "P-256",
     "d": "tAa3Are_el85drQoeqIMOtYyCALO3XaiBCK0ACbFjp8"
-   }
+   },
+   "kind": 1
   },
   {
    "id": "PRACTICE07",
@@ -94,7 +100,8 @@
     "y": "ijLNxWYLn_ukGI-0vjj1fldmNrJSxBpoArlGsNEtYVA",
     "crv": "P-256",
     "d": "g3Vp7MpCzjxpEA1N50a-0lP5y2fKiBMCHnCEg-qMcjM"
-   }
+   },
+   "kind": 1
   },
   {
    "id": "PRACTICE08",
@@ -107,7 +114,8 @@
     "y": "a5GtmdhPlpzxzyeeVe37kEkCqq9JSHbxBFMXU7fB3Sk",
     "crv": "P-256",
     "d": "W85K0NY5ZkPSxVl4nDPgfu7i7RUWy6RgG9amvvAmbSE"
-   }
+   },
+   "kind": 1
   },
   {
    "id": "PRACTICE09",
@@ -120,7 +128,8 @@
     "y": "v5rNGP7J3-2VGrdxmDPzQTjHscbLhrQi4MwvwjIcU6M",
     "crv": "P-256",
     "d": "gcn1LeE80fgfOCzRz6XfzmcIiP-HptxKAWLPna78a6s"
-   }
+   },
+   "kind": 1
   },
   {
    "id": "PRACTICE10",
@@ -133,7 +142,8 @@
     "y": "ohzTSvw9yWasPW0wGnDCebDImqf7sXcURg7XuQ0g3RY",
     "crv": "P-256",
     "d": "FBZFHdMEzPssyfiQhQvbetB14T8gFbpkNUKS3ZPp4oI"
-   }
+   },
+   "kind": 1
   },
   {
    "id": "PRACTICE11",
@@ -146,7 +156,8 @@
     "y": "-7KutJ_UGFLq2uDRsxc8sMph9rj_i-mh19a4wBdk7YU",
     "crv": "P-256",
     "d": "UtU2IjjjlLcU60WMxcB4QrVSYd2zbIHNnMiNrOqXgRE"
-   }
+   },
+   "kind": 1
   },
   {
    "id": "PRACTICE12",
@@ -159,7 +170,8 @@
     "y": "6Ud2DzWNqP1Y269MOnKkKg2Xoq62DOSayk7LO2LVRcE",
     "crv": "P-256",
     "d": "j_Nq0VwWrrYPTP1uXyNMNiH6Vpg8gq94X_c9YIqsQh4"
-   }
+   },
+   "kind": 1
   },
   {
    "id": "PRACTICE13",
@@ -172,7 +184,8 @@
     "y": "wZl4Lg3mpUjcVo0OmkJbDKrSxuUABIU0oNurQOy0_y4",
     "crv": "P-256",
     "d": "ZHsW8DR3id_H8K9VdgOrGdJ9Q9Q1-fyWWLHnJzmKsTQ"
-   }
+   },
+   "kind": 1
   },
   {
    "id": "PRACTICE14",
@@ -185,7 +198,8 @@
     "y": "CKeCOIgdzltKoa6k04dgqBUnjgShVRtzpOzsT_qZUck",
     "crv": "P-256",
     "d": "LltYhgmLZ4o9kPPA-zFv2W77OdwEJaxtTOHAGxfUvQQ"
-   }
+   },
+   "kind": 1
   },
   {
    "id": "PRACTICE15",
@@ -198,7 +212,8 @@
     "y": "WFAWN3fl8ZNll-WZIgYBoHzipziHWIUH5GJSveKWNng",
     "crv": "P-256",
     "d": "uwidJ6vqaDTXahEg1Ph5Yx2cdmh7jm9JWkmaDCSxA_c"
-   }
+   },
+   "kind": 2
   },
   {
    "id": "PRACTICE16",
@@ -211,7 +226,8 @@
     "y": "w1JZIsfCP-Abig8TuEG-TPHDUIoq1doq478EsvO4JZs",
     "crv": "P-256",
     "d": "waSAiU2fwCJ1G1Gt4CkrDL_eUSSyDve-Eu8ecUnyQKM"
-   }
+   },
+   "kind": 2
   },
   {
    "id": "PRACTICE17",
@@ -224,7 +240,8 @@
     "y": "OVGs5QR5F6WPh38N0Sw6dUREsSpvoRIktyj6RmruQuQ",
     "crv": "P-256",
     "d": "jq-NsXwHlpfBBYKcBgK_vnmhnbwYOXnf6Yvf-I8aso8"
-   }
+   },
+   "kind": 2
   },
   {
    "id": "PRACTICE18",
@@ -237,7 +254,8 @@
     "y": "Q_s_Rn9q16U0nyz2_8LbJGOvH3H2tQEVV1ATT5RUrSM",
     "crv": "P-256",
     "d": "Waw9wVBOxJs6BPlfXrLA4WUUhn63X1eCcCHYyu25sCA"
-   }
+   },
+   "kind": 2
   },
   {
    "id": "PRACTICE19",
@@ -250,7 +268,8 @@
     "y": "YL_W-ATT7sEi9fXMhAC7pDQVxSvsjZI3Tr0mBTU4sfY",
     "crv": "P-256",
     "d": "UMvdYrNz92AqyOVIRxC5nhroWXOtN9BWTbU1k5kVenw"
-   }
+   },
+   "kind": 0
   },
   {
    "id": "PRACTICE20",
@@ -263,7 +282,8 @@
     "y": "4aYl0xhknxdnQp72Ee9504SOwS-Xm1gv3q3EHqCY0o8",
     "crv": "P-256",
     "d": "sJJw15Hm48aVjTRUf_8BBISa_yYo5BzrVa3ejokLxPM"
-   }
+   },
+   "kind": 0
   }
  ]
 }

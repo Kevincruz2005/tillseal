@@ -70,25 +70,33 @@ export function readCertificate(der) {
   return { serial, point: key, x: key.subarray(1, 33), y: key.subarray(33) };
 }
 
-/** The circuit's inputs, by the names in its `main`. */
-export function circuitInputs(r, { key, path, right, company, who, from, to, secret }) {
+/** The lunch circuit's inputs, by the names in its `main`. */
+export function lunchInputs(r, p) {
   const body = new Uint8Array(BODY);
   body.set(r.body);
   return {
-    cents: String(r.cents),
-    from: String(from),
-    to: String(to),
-    who: hex(who),
-    company: [hex(company.subarray(0, 32)), hex(company.subarray(32))],
+    amount: String(p.amount),
+    day: String(p.day),
+    meal: String(p.meal),
+    grocery: String(p.grocery),
+    scope: hex(p.scope),
+    adviser: [hex(p.adviser.subarray(0, 32)), hex(p.adviser.subarray(32))],
     body: [...body],
     len: r.body.length,
     time_at: r.timeAt,
     turnover_at: r.turnoverAt,
     signature: [...r.signature],
-    key_x: [...key.x],
-    key_y: [...key.y],
-    path: path.map(hex),
-    right,
-    secret,
+    key_x: [...p.key.x],
+    key_y: [...p.key.y],
+    path: p.path.map(hex),
+    right: p.right,
+    kind: p.kind,
+    worker: p.worker,
+    n: p.state.n,
+    total: String(p.state.total),
+    balance: String(p.state.balance),
+    card_path: p.cardPath.map(hex),
+    card_right: p.cardRight,
+    ephemeral: p.ephemeral,
   };
 }

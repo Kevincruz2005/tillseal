@@ -4,9 +4,10 @@ import { bytes32, hex } from "./receipt.js";
 const DEPTH = 20;
 const ZERO = new Uint8Array(32);
 
-export async function leafOf(hash, key, serial, issuer) {
+/** A listed till. `kind` is 1 for a restaurant and 2 for a grocery shop. */
+export async function leafOf(hash, key, serial, issuer, kind) {
   const half = (v) => hash(bytes32(hex(v.subarray(0, 16))), bytes32(hex(v.subarray(16))));
-  return hash(await hash(await half(key.x), await half(key.y)), await hash(bytes32(serial), bytes32(issuer)));
+  return hash(await hash(await half(key.x), await half(key.y)), await hash(bytes32(serial), bytes32(BigInt(issuer) + (BigInt(kind) << 32n))));
 }
 
 /** The siblings on the way from leaf `at` to the root, and the root. A missing sibling is 0. */
