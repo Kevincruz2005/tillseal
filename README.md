@@ -11,13 +11,14 @@ It is for companies that pay back travel costs for trips in Austria. It runs on 
 
 ## Try it
 
-Needs Node 22.12 or newer. From a fresh copy, one command:
+Open **<https://bonafide-five.vercel.app>**. Or run it yourself: it needs Node 22.12 or newer and, from a fresh copy, one
+command:
 
 ```sh
 npm run demo
 ```
 
-Open the address it prints. The first page, "Try to break it", needs no wallet or sign-up: it makes two throwaway
+Then open the address it prints. The first page, "Try to break it", needs no wallet or sign-up: it makes two throwaway
 companies and a traveller for you (about 40 seconds), then:
 
 | Button | What happens |
@@ -100,7 +101,7 @@ made. The ledger shows how many that was. The date can roughly be guessed. The c
 
 ## Not done
 
-No hosted website. The app has not been tried on a phone or an iPhone, camera scanning has not been tried on a printed
+The app has not been tried on a phone or an iPhone, camera scanning has not been tried on a printed
 receipt, and passkeys were tried with a simulated fingerprint sensor.
 
 ## Develop

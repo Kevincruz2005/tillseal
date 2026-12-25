@@ -3,10 +3,10 @@ node_modules/
 Prover*.toml
 .stellar/
 tools/
-.env
 # local notes and plans
 docs/
 planning/
 *.log
 test_snapshots/
-.vercel/
+.vercel
+.env*
