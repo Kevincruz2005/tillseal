@@ -10,6 +10,7 @@ Plain HTML, CSS and JavaScript. Tokens live in `src/style.css`. Light only.
 | `--pale` | `#D9E5FF` | Envelope, notices, large tiles |
 | `--page` | `#F4F7FC` | Page background |
 | `--ink` | `#16213E` | Text |
+| black | `#000000` | The current page in the navigation |
 | `--muted` | `#54607A` | Secondary text |
 | `--good` | `#0B7A4B` | Paid. Only on white or the page colour: it fails contrast on `--pale` |
 | `--bad` | `#C4281C` | Refused |
