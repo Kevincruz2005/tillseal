@@ -2,10 +2,6 @@ target/
 node_modules/
 Prover*.toml
 .stellar/
-tools/
-# local notes and plans
-docs/
-planning/
 *.log
 test_snapshots/
 .vercel
