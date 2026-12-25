@@ -38,3 +38,12 @@ export async function practiceReceipt(till, cents, daysAgo = 0) {
   const { ringUp } = await import("./prover/practice.js");
   return ringUp(till, Number(cents), { time: vienna(daysAgo) });
 }
+
+/** Today in Austria, or `daysAgo` days back, as the contract writes days. */
+export const dayNumber = (daysAgo = 0) => Number(vienna(daysAgo).slice(0, 10).replaceAll("-", ""));
+
+/** A practice pot's first and last day: the two days before today and a week ahead, inside this calendar year. */
+export function practiceDays() {
+  const year = Math.floor(dayNumber() / 10_000) * 10_000;
+  return { first: Math.max(dayNumber(2), year + 101), last: Math.min(dayNumber(-7), year + 1231) };
+}

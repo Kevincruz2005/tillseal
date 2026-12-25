@@ -266,12 +266,12 @@ export async function ensureTill(id, issuer, certificate, kind, operator) {
 // ---- the worker's card ----
 // `kit` is a proving session from prover/index.js; `worker` is the secret that never leaves the device.
 
-/** Takes up an invite link's secret key: gives the worker an empty card. */
-export async function joinPot({ kit, id, pot, worker, invite }) {
+/** Takes up an invite link's secret key: gives the worker an empty card. `by` sends it; a new account if not given. */
+export async function joinPot({ kit, id, pot, worker, invite, by }) {
   const { owner, salt } = await kit.joining(worker);
   const message = await read(id, "invitation", { pot, owner, salt });
-  const args = { pot, invite: invite.rawPublicKey(), signature: invite.sign(Buffer.from(message)), owner, salt };
-  return invoke(id, "join", args, await sender());
+  const args = { pot, invite: invite.rawPublicKey(), signature: invite.sign(message), owner, salt };
+  return invoke(id, "join", args, by ?? (await sender()));
 }
 
 /** The card as it is now: how often it was used, this year's total and what is on it. */

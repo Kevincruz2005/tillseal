@@ -7,53 +7,74 @@
     <title>TillSeal: try to break it</title>
   </head>
   <body>
-    <header><strong>TillSeal</strong> <nav><a href="./company.html">Use the app as a company</a></nav></header>
+    <header><strong>TillSeal</strong> <nav><a href="./company.html">Use it as a company</a> <a href="./adviser.html">as a tax adviser</a></nav></header>
     <main>
-      <h1>Try to break it</h1>
-      <p>A company locks money for a trip. A traveller's device proves that an Austrian till sealed a receipt for an amount, without publishing the receipt, and a contract pays.</p>
+      <h1>Your company pays for lunch. It never learns where you ate.</h1>
+      <p>A worker's device proves that an Austrian till sealed a lunch receipt. A contract adds up to €8 to the worker's hidden card. The receipt, the shop and the card are never published. Try to cheat it.</p>
       <p class="card test">Everything on this page is for practice: Stellar <strong>test network</strong>, <strong>practice tills</strong> whose keys are public, and <strong>test money</strong> (TEUR) worth nothing. No wallet or sign-up.</p>
 
       <section class="card" aria-labelledby="setup-title">
-        <h2 id="setup-title">Your own two companies and one traveller</h2>
-        <p class="muted">Made fresh for you while the page loads. Each company refuses receipts the other has paid.</p>
+        <h2 id="setup-title">Your own company and three workers</h2>
+        <p class="muted">Ana, Ben and Cleo, made fresh for you while the page loads.</p>
         <ol class="steps" id="setup" aria-live="polite"></ol>
         <div id="setup-error" role="alert"></div>
         <button type="button" id="retry" hidden>Start setup again</button>
       </section>
 
-      <section class="card" aria-labelledby="h-paid">
-        <h2 id="h-paid">1. Get paid</h2>
-        <p>A practice till rings up €20.00. Your device makes the proof and the first company's pot pays.</p>
-        <button type="button" id="paid" disabled>Get paid</button>
-        <div id="paid-out" aria-live="polite"></div>
+      <section class="card" aria-labelledby="h-lunch">
+        <h2 id="h-lunch">1. Lunch</h2>
+        <p>Ana eats for €12.50 at a restaurant. Her device makes the proof, and €8.00 goes onto her card.</p>
+        <button type="button" id="lunch" disabled>Get lunch money</button>
+        <div id="lunch-out" aria-live="polite"></div>
       </section>
 
       <section class="card" aria-labelledby="h-more">
-        <h2 id="h-more">2. Change €20 to €200</h2>
-        <p>Make the honest proof for a new €20.00 receipt, then send it claiming €200.00.</p>
-        <button type="button" id="more" disabled>Claim €200 instead</button>
+        <h2 id="h-more">2. Ask for €80 instead of €8</h2>
+        <p>Make Cleo's honest proof for a lunch, then send it asking for ten times the money.</p>
+        <button type="button" id="more" disabled>Ask for €80</button>
         <div id="more-out" aria-live="polite"></div>
       </section>
 
       <section class="card" aria-labelledby="h-twice">
-        <h2 id="h-twice">3. Claim again at the second company</h2>
-        <p>Take the receipt the first company paid and claim it from the second. If you have not been paid yet, that happens first.</p>
+        <h2 id="h-twice">3. Use the same receipt again</h2>
+        <p>Send Ana's paid claim once more.</p>
         <button type="button" id="twice" disabled>Claim it twice</button>
         <div id="twice-out" aria-live="polite"></div>
       </section>
 
-      <section class="card" aria-labelledby="h-old">
-        <h2 id="h-old">4. Use an old receipt</h2>
-        <p>A receipt from ten days ago. Only today and the two days before count.</p>
-        <button type="button" id="old" disabled>Claim an old receipt</button>
-        <div id="old-out" aria-live="polite"></div>
+      <section class="card" aria-labelledby="h-again">
+        <h2 id="h-again">4. A second lunch on the same day</h2>
+        <p>Another real receipt, the same Ana, the same day. The contract does not know it is Ana, and still refuses.</p>
+        <button type="button" id="again" disabled>Claim a second lunch</button>
+        <div id="again-out" aria-live="polite"></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-shops">
+        <h2 id="h-shops">5. A supermarket, and a shop that sells no food</h2>
+        <p>Ben buys €12.50 of groceries: only €2.00 counts. Then he tries a shop nobody listed as selling food.</p>
+        <button type="button" id="shops" disabled>Go shopping</button>
+        <div id="shops-out" aria-live="polite"></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-cash">
+        <h2 id="h-cash">6. Cash out</h2>
+        <p>Ana moves €5.00 from her card to a wallet, whenever she likes.</p>
+        <button type="button" id="cash" disabled>Cash out €5</button>
+        <div id="cash-out" aria-live="polite"></div>
       </section>
 
       <section class="card" aria-labelledby="h-record">
-        <h2 id="h-record">5. Read the public record</h2>
-        <p>Open the real payment transaction and see what a stranger can and cannot learn from it.</p>
+        <h2 id="h-record">7. Read the public record</h2>
+        <p>Open the real lunch transaction and see what a stranger, or the boss, can and cannot learn from it.</p>
         <button type="button" id="record" disabled>Read the record</button>
         <div id="record-out" aria-live="polite"></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-adviser">
+        <h2 id="h-adviser">8. What the tax adviser reads</h2>
+        <p>Tax records need the receipt. Each claim carries a copy that only the company's tax adviser can open.</p>
+        <button type="button" id="adviser" disabled>Open the copy</button>
+        <div id="adviser-out" aria-live="polite"></div>
       </section>
     </main>
     <script type="module" src="./src/break.js"></script>

@@ -9,7 +9,7 @@ const vite = await createServer({ root: new URL("../web", import.meta.url).pathn
   server: { middlewareMode: true, ws: false, watch: null }, appType: "custom", optimizeDeps: { noDiscovery: true } });
 const load = (path) => vite.ssrLoadModule(path);
 const chain = await load("/src/chain.js");
-const { practiceTills, practiceReceipt, base64Bytes, vienna } = await load("/src/receipt.js");
+const { practiceTills, practiceReceipt, practiceDays, base64Bytes } = await load("/src/receipt.js");
 const { adviserKey, openCopy, randomSecret, session } = await load("/src/prover/index.js");
 const { TEUR, Keypair, config } = chain;
 if (!config) throw new Error("web/config.json is missing: run node scripts/deploy.mjs");
@@ -21,8 +21,6 @@ const record = (what, hash, extra = {}) => {
   console.log(`${what}${extra.seconds ? ` (${extra.seconds} s)` : ""}${hash ? `\n    ${hash}` : ""}`);
 };
 const since = (start) => Number(((Date.now() - start) / 1000).toFixed(1));
-const yyyymmdd = (daysAgo) => Number(vienna(daysAgo).slice(0, 10).replaceAll("-", ""));
-const year = Math.floor(yyyymmdd(0) / 10000);
 
 const [restaurant, grocery, unlisted] = [1, 2, 0].map((kind) => practiceTills.find((t) => t.kind === kind));
 const cert = (till) => base64Bytes(till.certificate);
@@ -34,10 +32,8 @@ const adviser = await adviserKey(randomSecret());
 const pots = [];
 for (const [i, company] of [a, b].entries()) {
   const invites = [Keypair.random(), Keypair.random(), Keypair.random()];
-  // The last day stays in this calendar year, as the contract asks.
   const terms = {
-    first: Math.max(yyyymmdd(2), year * 10000 + 101), last: Math.min(yyyymmdd(-6), year * 10000 + 1231),
-    meal: 800n, grocery: 200n, budget: 500n * TEUR, invites: invites.map((k) => k.rawPublicKey()), days_off: [],
+    ...practiceDays(), meal: 800n, grocery: 200n, budget: 500n * TEUR, invites: invites.map((k) => k.rawPublicKey()), days_off: [],
     also_refuses: [[a, b][1 - i].publicKey()], adviser_key: adviser.publicKey,
   };
   const opened = await chain.invoke(id, "open", { company: company.publicKey(), terms }, company);

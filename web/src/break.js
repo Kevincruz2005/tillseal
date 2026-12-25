@@ -1,15 +1,15 @@
-// The judge's page: throwaway companies and a traveller, then try to cheat the real contract.
+// The judge's page: a throwaway company and three workers, then try to cheat the real contract.
 import * as chain from "./chain.js";
-import { base64Bytes, practiceReceipt, practiceTills, vienna } from "./receipt.js";
+import { base64Bytes, parseReceipt, practiceDays, practiceReceipt, practiceTills } from "./receipt.js";
 import { $, day, el, hex, log, money, onPress, ready, short, showError, txLink, when } from "./ui.js";
 
 const { TEUR, Keypair } = chain;
 const state = {};
-const buttons = ["paid", "more", "twice", "old", "record"].map((id) => $("#" + id));
-const group = () => buttons;
+const buttons = ["lunch", "more", "twice", "again", "shops", "cash", "record", "adviser"].map((id) => $("#" + id));
+const group = () => buttons.filter((b) => !b.dataset.spent);
 
-const randomSecret = () => "0x" + hex(crypto.getRandomValues(new Uint8Array(31))); // under the curve order
-const yyyymmdd = (daysAgo) => Number(vienna(daysAgo).slice(0, 10).replaceAll("-", ""));
+const tillOf = (kind) => practiceTills.filter((t) => t.kind === kind)[0];
+const cents = (n) => money(chain.unitsFromCents(BigInt(n)));
 
 async function setup() {
   $("#retry").hidden = true;
@@ -17,44 +17,38 @@ async function setup() {
   $("#setup").replaceChildren();
   const step = log($("#setup"));
   const id = chain.contractId("practice");
-  if (!practiceTills.length) throw new Error("The practice tills (web/src/prover/practice-tills.json) are missing.");
-  const till = practiceTills[Math.floor(Math.random() * practiceTills.length)];
-  const { companyKey } = await import("./prover/index.js");
+  if (!tillOf(1) || !tillOf(2) || !tillOf(0)) throw new Error("The practice tills (web/src/prover/practice-tills.json) are missing.");
+  const { adviserKey, randomSecret, session } = await import("./prover/index.js");
 
-  const accounts = step("Creating three test accounts with test money…");
-  const [a, b, traveller] = await Promise.all([chain.newAccount({ money: true }), chain.newAccount({ money: true }), chain.newAccount()]);
-  accounts.done("Two companies with 1,000 TEUR each, and one traveller.");
+  let s = step("Creating a company with test money…");
+  const [company, probe, kit] = await Promise.all([chain.newAccount({ money: true }), chain.sender(), state.kit ?? session()]);
+  state.kit = kit;
+  const adviser = await adviserKey(randomSecret());
+  s.done("A company with 1,000 TEUR, and its tax adviser's key.");
 
-  const pots = step("Each company locks 1,000 TEUR in a pot for a trip…");
-  const companies = [];
-  // One after the other: opened at once, both would expect the same pot number.
-  for (const [i, keypair] of [a, b].entries()) {
-    const invite = Keypair.random();
-    const terms = {
-      first: yyyymmdd(2), last: yyyymmdd(-7),
-      per_receipt: 50n * TEUR, per_person: 1000n * TEUR, budget: 1000n * TEUR,
-      invites: [invite.rawPublicKey()],
-      also_refuses: [[a, b][1 - i].publicKey()],
-      company_key: (await companyKey(randomSecret())).publicKey,
-    };
-    const opened = await chain.invoke(id, "open", { company: keypair.publicKey(), terms }, keypair);
-    companies.push({ pot: opened.value, invite, hash: opened.hash });
-  }
-  pots.done(`Pots number ${companies[0].pot} and ${companies[1].pot} are open.`, companies[0].hash);
+  s = step("The company locks 500 TEUR for lunches: up to €8 a day at restaurants, €2 at grocery shops…");
+  const invites = [Keypair.random(), Keypair.random(), Keypair.random()];
+  const terms = {
+    ...practiceDays(), meal: 800n, grocery: 200n, budget: 500n * TEUR, invites: invites.map((k) => k.rawPublicKey()),
+    days_off: [], also_refuses: [], adviser_key: adviser.publicKey,
+  };
+  const { value: pot, hash } = await chain.invoke(id, "open", { company: company.publicKey(), terms }, company);
+  s.done(`Pot number ${pot} is open.`, hash);
 
-  const joining = step("The traveller joins both trips…");
-  const who = traveller.publicKey();
-  let joined;
-  for (const { pot, invite } of companies) {
-    const message = await chain.read(id, "invitation", { pot, who });
-    joined = await chain.invoke(id, "join", { pot, who, invite: invite.rawPublicKey(), signature: invite.sign(message) }, traveller);
-  }
-  joining.done("The traveller joined both trips.", joined.hash);
+  const workers = { ana: randomSecret(), ben: randomSecret(), cleo: randomSecret() };
+  const join = async (name, i) => {
+    const who = name[0].toUpperCase() + name.slice(1);
+    const s = step(`${who} takes up a link and gets an empty card…`);
+    const joined = await chain.joinPot({ kit, id, pot, worker: workers[name], invite: invites[i], by: probe });
+    s.done(`${who} has a card. Only ${who}'s device can read it.`, joined.hash);
+  };
+  await join("ana", 0);
+  // The other two join while the first buttons can already be pressed; whoever needs them waits.
+  const others = join("ben", 1).then(() => join("cleo", 2));
+  others.catch((error) => (showError($("#setup-error"), error), ($("#retry").hidden = false)));
 
-  const certificate = base64Bytes(till.certificate);
-
-  Object.assign(state, { id, till, certificate, traveller, companies, paid: undefined, twin: undefined });
-  buttons.forEach((button) => (button.disabled = false));
+  Object.assign(state, { id, pot, probe, adviser, workers, others, paid: undefined });
+  buttons.forEach((button) => (button.disabled = false, delete button.dataset.spent));
 }
 
 function start() {
@@ -64,24 +58,28 @@ function start() {
   });
 }
 
-/** Proof that the traveller may show pot number `which` for this receipt. */
-const prove = (which, qr) => chain.proveClaim({
-  id: state.id, pot: state.companies[which].pot, who: state.traveller.publicKey(),
-  qr, certificate: state.certificate, issuer: state.till.issuer,
-});
-
-/** Keeps an honest claim's footprint: a refused call cannot be simulated and borrows one. */
-async function honest(args) {
-  return { args, data: await chain.footprint(state.id, "claim", args, state.traveller) };
-}
-
 function steps(box) {
   const list = el("ol", { className: "steps" });
   box.append(list);
   return log(list);
 }
 
-function refused(box, { hash, error }, expected, explanation) {
+/** A practice till rings up `amount` cents for this worker, and the device proves it. */
+async function prove(name, kind, amount) {
+  if (name !== "ana") await state.others;
+  const till = tillOf(kind), qr = await practiceReceipt(till, amount);
+  const args = await chain.proveLunch({
+    kit: state.kit, id: state.id, pot: state.pot, worker: state.workers[name], qr, certificate: base64Bytes(till.certificate), issuer: till.issuer,
+  });
+  return { args, qr };
+}
+/** An honest claim's footprint: a refused call cannot be simulated and borrows one. */
+const footprint = (args) => chain.footprint(state.id, "claim", args, state.probe);
+const send = async (fn, args) => (await chain.invoke(state.id, fn, args, await chain.sender())).hash;
+const card = (name) => chain.cardState({ kit: state.kit, id: state.id, pot: state.pot, worker: state.workers[name] });
+
+async function refuse(box, args, data, expected, explanation) {
+  const { hash, error } = await chain.sendRefused(state.id, "claim", args, state.probe, data);
   box.append(
     el("p", { className: "bad" }, `Refused: ${error.message}`),
     error.code === expected && el("p", {}, explanation),
@@ -89,105 +87,135 @@ function refused(box, { hash, error }, expected, explanation) {
   );
 }
 
-async function getPaid(box) {
+async function getLunch(box) {
+  if (state.paid) return box.append(el("p", { className: "muted" }, "Ana already had today's lunch money."));
   const step = steps(box);
-  let s = step("The till rings up €20.00 and your device makes the proof…");
-  const qr = await practiceReceipt(state.till, 2000n);
-  const first = await prove(0, qr);
-  s.done("Proof made for the first company.");
-  // Both of these must exist before the payment: afterwards no honest call with this receipt passes.
-  s = step("Preparing the same receipt for the second company (for button 3)…");
-  const second = await honest(await prove(1, qr));
-  state.twin = await honest(first);
+  let s = step("The restaurant's till rings up €12.50 and your device makes the proof…");
+  const first = await prove("ana", 1, 1250n);
+  s.done("Proof made. It says: a listed restaurant, today, so €8.00.");
+  // Made before the payment: afterwards no honest call like it passes, and a refused one needs its footprint.
+  s = step("Preparing a second lunch for the same day (for button 4)…");
+  const supper = (await prove("ana", 1, 900n)).args;
+  const [data, supperData] = [await footprint(first.args), await footprint(supper)];
   s.done("Kept for later, not sent.");
 
-  s = step("Sending the claim…");
-  const before = await chain.balance(state.traveller.publicKey());
-  const { hash } = await chain.invoke(state.id, "claim", first, state.traveller);
-  const after = await chain.balance(state.traveller.publicKey());
+  s = step("Sending the claim from a brand-new account, so nothing ties it to Ana…");
+  const hash = await send("claim", first.args);
   s.done("The claim went through.");
-  state.paid = { hash, second };
+  state.paid = { hash, args: first.args, qr: first.qr, data, supper, supperData };
+  const now = await card("ana");
   box.append(
-    el("p", { className: "good" }, `Paid: the traveller's balance went from ${money(before)} to ${money(after)}.`),
-    el("p", {}, txLink(hash, "See the payment on stellar.expert")),
+    el("p", { className: "good" }, `Ana's card now holds ${cents(now.balance)}. Only her device can see that.`),
+    el("p", {}, txLink(hash, "See the lunch on stellar.expert")),
   );
 }
 
-onPress($("#paid"), $("#paid-out"), getPaid, group);
+onPress($("#lunch"), $("#lunch-out"), getLunch, group);
 
 onPress($("#more"), $("#more-out"), async (box) => {
   const step = steps(box);
-  let s = step("Making the honest proof for €20.00…");
-  const { args, data } = (state.twin = await honest(await prove(0, await practiceReceipt(state.till, 2000n))));
-  s.done("The €20.00 claim would be accepted.");
-  s = step("Sending the same proof, claiming €200.00…");
-  const result = await chain.sendRefused(state.id, "claim", { ...args, receipt: { ...args.receipt, cents: 20000n } }, state.traveller, data);
+  let s = step("Making Cleo's honest proof for an €8.00 lunch…");
+  const { args } = await prove("cleo", 1, 1100n);
+  const data = await footprint(args);
+  s.done("The €8.00 claim would be accepted.");
+  s = step("Sending the same proof, asking for €80.00…");
+  await refuse(box, { ...args, lunch: { ...args.lunch, cents: 8000n } }, data, 16,
+    "The proof says 800 cents. The contract builds the numbers to check from the claim itself, so another amount does not fit the proof.");
   s.done("The contract answered.");
-  refused(box, result, 16, "The proof says 2000 cents. The contract builds the numbers to check from the claim itself, so another amount does not fit the proof.");
 }, group);
 
 onPress($("#twice"), $("#twice-out"), async (box) => {
-  if (!state.paid) await getPaid(box);
-  const { args, data } = state.paid.second;
-  const s = steps(box)("Claiming the paid receipt from the second company…");
-  // shortcut: the proof covers today's claim window; after midnight in Austria, press "Get paid" again.
-  const result = await chain.sendRefused(state.id, "claim", args, state.traveller, data);
-  s.done("The contract answered.");
-  refused(box, result, 13, "The second company's pot names the first in its terms, so it also refuses every receipt the first one paid.");
+  if (!state.paid) await getLunch(box);
+  const { args, data } = state.paid;
+  await refuse(box, args, data, 13, "Every receipt leaves a one-time code. This one's is already there.");
 }, group);
 
-onPress($("#old"), $("#old-out"), async (box) => {
+onPress($("#again"), $("#again-out"), async (box) => {
+  if (!state.paid) await getLunch(box);
+  const { supper, supperData } = state.paid;
+  await refuse(box, supper, supperData, 14,
+    "Ana's device puts a code for this day into every proof. Nobody else can work it out, but the same code twice is visible.");
+}, group);
+
+onPress($("#shops"), $("#shops-out"), async (box) => {
   const step = steps(box);
-  if (!state.twin) {
-    const s = step("First preparing an ordinary claim, only to borrow its footprint…");
-    state.twin = await honest(await prove(0, await practiceReceipt(state.till, 2000n)));
-    s.done("Kept, not sent.");
-  }
-  let s = step("The till rings up €20.00, dated ten days ago, and your device proves it…");
-  const qr = await practiceReceipt(state.till, 2000n, 10);
-  const oldDay = vienna(10).slice(0, 10).replaceAll("-", "");
-  const [from, to] = [BigInt(oldDay + "000000"), BigInt(oldDay + "235959")];
-  const { id, traveller, companies, till, certificate } = state;
-  const pot = companies[0].pot;
-  const who = traveller.publicKey();
-  const [whoBytes, leaves, { terms }] = await Promise.all([
-    chain.read(id, "who", { pot, who }), chain.leaves(id), chain.read(id, "pot", { pot }),
-  ]);
-  const { prove: proveOld } = await import("./prover/index.js");
-  const proof = await proveOld({ qr, certificate, issuer: till.issuer, leaves, company: terms.company_key, who: whoBytes, from, to });
-  s.done(`Proof made: it says the purchase was on ${day(oldDay)}, which is true.`);
-  s = step("Sending the claim…");
-  const result = await chain.sendRefused(id, "claim", chain.proofArgs(pot, who, proof, from, to), traveller, state.twin.data);
-  s.done("The contract answered.");
-  refused(box, result, 10, "The proof is honest about the date. The contract only takes claims about today and the two days before.");
+  let s = step("The supermarket's till rings up €12.50 and your device makes the proof…");
+  const { args } = await prove("ben", 2, 1250n);
+  const hash = await send("claim", args);
+  s.done("Ben's claim went through.", hash);
+  const now = await card("ben");
+  box.append(el("p", { className: "good" }, `Ben's card holds ${cents(now.balance)}, not ${cents(800)}: the till list says this shop sells groceries.`));
+  s = step("Now a receipt from a till nobody listed…");
+  await prove("cleo", 0, 900n).then(
+    () => { throw new Error("This should have been refused, but a proof was made."); },
+    (error) => {
+      if (!/not on the list/.test(error.message)) throw error;
+      s.done("Refused on the device.");
+      box.append(el("p", { className: "bad" }, `No proof: ${error.message}. The contract would refuse one made any other way.`));
+    },
+  );
+  $("#shops").dataset.spent = "1";
+}, group, () => ($("#shops").disabled = Boolean($("#shops").dataset.spent)));
+
+onPress($("#cash"), $("#cash-out"), async (box) => {
+  if (!state.paid) await getLunch(box);
+  const step = steps(box);
+  let s = step("Making a wallet and the proof that the card holds at least €5.00…");
+  state.wallet ??= await chain.newAccount();
+  const to = state.wallet.publicKey();
+  const args = await chain.proveSpend({ kit: state.kit, id: state.id, pot: state.pot, worker: state.workers.ana, to, cents: 500n });
+  s.done("Proof made. It does not say which card, or what is left on it.");
+  s = step("Cashing out…");
+  const hash = await send("spend", args);
+  s.done("Paid.", hash);
+  const now = await card("ana");
+  box.append(el("p", { className: "good" }, `The wallet has ${money(await chain.balance(to))}. ${cents(now.balance)} stay on Ana's card.`));
 }, group);
 
-const stamp = (n) => String(n).replace(/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)$/, "$1-$2-$3 $4:$5");
 const rows = (pairs) => el("dl", {}, ...pairs.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)]));
 
 onPress($("#record"), $("#record-out"), async (box) => {
-  if (!state.paid) await getPaid(box);
+  if (!state.paid) await getLunch(box);
   const tx = await chain.transaction(state.paid.hash);
-  if (tx.status !== "SUCCESS") throw new Error("The server no longer has this transaction. Press “Get paid” for a new one.");
-  const { fn, args: [pot, who, receipt, proof] } = chain.decodeCall(tx.envelopeXdr);
-  const listed = Number(await chain.read(state.id, "tills"));
+  if (tx.status !== "SUCCESS") throw new Error("The server no longer has this transaction. Reload the page for a new one.");
+  const { fn, args: [pot, lunch, proof] } = chain.decodeCall(tx.envelopeXdr);
+  const holders = (await chain.read(state.id, "pot", { pot })).joined;
   box.append(
     el("h3", {}, "What anyone can see"),
     rows([
-      ["Sent", `${when(tx.createdAt)}, function ${fn}`],
-      ["Trip", `pot number ${pot}`],
-      ["Paid to", el("code", {}, who)],
-      ["Amount", money(chain.unitsFromCents(receipt.cents))],
-      ["Purchase", `some time from ${stamp(receipt.from)} to ${stamp(receipt.to)}`],
-      ["One-time code", el("code", {}, hex(receipt.used))],
-      ["Till list", el("code", {}, `${short(hex(receipt.root))} (fingerprint of the whole list at that moment, which also shows how many tills it held)`)],
-      ["Locked copy", el("code", {}, `${short(hex(receipt.copy))} (${receipt.copy.length} bytes, plus ${receipt.sender.length} to unlock it)`)],
+      ["Sent", `${when(tx.createdAt)}, function ${fn}, by an account made for this one send`],
+      ["Pot", `number ${pot}, where ${holders} people hold a card`],
+      ["Amount", cents(lunch.cents)],
+      ["Day", day(lunch.day)],
+      ["Receipt's one-time code", el("code", {}, short(hex(lunch.used)))],
+      ["Card", el("code", {}, `${short(hex(lunch.spent))} used up, ${short(hex(lunch.card))} new`)],
+      ["Locked copy", el("code", {}, `${short(hex(lunch.copy))} (${lunch.copy.length} bytes)`)],
       ["Proof", `${proof.length.toLocaleString("en")} bytes`],
     ]),
     el("h3", {}, "What is not in it"),
-    el("ul", {}, ...[`Which shop or till: only that it is one of the ${listed} listed`, "The receipt number", "The exact date and time", "The till's signature and the receipt's text"].map((t) => el("li", {}, t))),
-    el("p", {}, "Two limits: the company can unlock the copy and read the whole receipt. And someone who already holds the receipt, such as the shop, can work out its one-time code and find this payment."),
+    el("ul", {}, ...["Who had lunch, or which card changed", "Which shop or till", "The bill, the time, the receipt number and the till's signature", "What is on any card"].map((t) => el("li", {}, t))),
+    el("p", {}, "The limits: more than €2.00 can only be a restaurant, and exactly €2.00 suggests a grocery shop. With few card holders a day and an amount hide little. A cash-out shows its wallet and amount. Someone who holds the receipt, such as the shop, can work out its one-time code and find this claim."),
     el("p", {}, txLink(state.paid.hash, "Check it yourself on stellar.expert")),
+  );
+}, group);
+
+onPress($("#adviser"), $("#adviser-out"), async (box) => {
+  if (!state.paid) await getLunch(box);
+  const { openCopy, randomSecret } = await import("./prover/index.js");
+  const claims = await chain.claims(state.id, state.pot);
+  const used = hex(state.paid.args.lunch.used);
+  const claim = claims.find((c) => hex(c.used) === used);
+  const { text, owner } = await openCopy(state.adviser.secret, claim.sender, claim.copy);
+  const r = parseReceipt(`${text}_`);
+  const other = await openCopy(randomSecret(), claim.sender, claim.copy).then(() => "opened", () => "nothing");
+  box.append(
+    el("h3", {}, "With the adviser's key"),
+    rows([
+      ["Till", r.till], ["Receipt", r.number], ["Time", r.time.replace("T", " ")], ["Bill", cents(r.cents)],
+      ["Paid", money(claim.amount)], ["Card number", el("code", {}, short(hex(owner)))],
+    ]),
+    el("p", {}, `With any other key, the company's included: ${other}.`),
+    el("p", { className: "muted" }, "The card number says whose lunch it was, to someone who knows the number. The adviser is trusted not to pass single lunches on."),
   );
 }, group);
 
