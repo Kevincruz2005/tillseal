@@ -36,7 +36,7 @@ a trip, send each person their link; they sign in with a passkey, scan or paste 
 1. **Till list.** Anyone may add a till by handing the contract its certificate. The contract checks the issuer's
    RSA-4096 signature on it. Nobody can remove one.
 2. **Trip.** The company locks money and sets the dates, a limit per receipt and per person, and whose paid receipts it
-   also refuses (two companies that name each other both refuse the other's).
+   also refuses. That works one way: two companies must each name the other.
 3. **Claim.** The traveller's own device proves: a listed till signed this receipt, for this amount, inside these
    dates, for this person, and here is its one-time code. The contract builds the 18 public values itself and checks the
    proof.
@@ -79,16 +79,19 @@ receipt is in this project.
 **Public:** the amount, the wallet paid, the trip, the time of the claim, the three days the purchase may fall in, a
 one-time code and the encrypted copy.
 
-**Hidden**, as long as many tills are listed: which shop, the exact time, the receipt number. The date can roughly be
-guessed. The company reads the whole receipt, and a shop that holds one can work out its code and find the payment.
+**Hidden:** the exact time, the receipt number, and which shop, though only among the tills listed when the proof was
+made. The ledger shows how many that was. The date can roughly be guessed. The company reads the whole receipt, and a shop that holds one can work out its code and find the payment.
 
 ## Limits
 
 - Austria only, and only receipts with a signed QR code. Not every seller issues them.
 - A till cannot be forged without its key, but a dishonest shop can sign a sale that never happened.
 - The proof cannot show who paid at the till.
-- A till must be listed before its receipt can be claimed. The official copy starts with none, so its first claims would
-  be easy to link to their shops. Listing a till just before claiming can also give the shop away by timing.
+- A shop is hidden only among the tills listed before the claim's proof. The official copy starts with none: its first
+  claims would name their shops until many tills are listed. Listing a till just before claiming narrows it further.
+- The company's copy includes the till's signature, so a company that read a receipt could claim it itself somewhere
+  that does not refuse its receipts.
+- A sale undone later by a separate cancellation receipt can still be claimed with the first receipt.
 - The third Austrian issuer, Globaltrust, is not included.
 - No recovery: a passkey wallet and a company's keys live in one browser. Lose it and they are gone.
 - The proof checker is [Nethermind's `ultrahonk_soroban_verifier`](https://crates.io/crates/ultrahonk_soroban_verifier)
