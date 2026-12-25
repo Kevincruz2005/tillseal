@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>TillSeal: tax adviser</title>
+  </head>
+  <body>
+    <header><strong>TillSeal</strong> <nav><a href="./index.html">Try to break it</a> <a href="./company.html">Company</a></nav></header>
+    <main>
+      <h1>Tax adviser</h1>
+      <p class="card test">Stellar <strong>test network</strong> and <strong>test money</strong> (TEUR) worth nothing. Your key stays in this browser: clearing this site's data loses it, and with it the receipts.</p>
+
+      <section class="card" aria-labelledby="h-key">
+        <h2 id="h-key">Your key</h2>
+        <p>Each claim carries its receipt, locked to the public key below. Only the secret half, here, opens it. Give the public key to the company that hired you.</p>
+        <button type="button" id="make" hidden>Make my key</button>
+        <div id="key-out" aria-live="polite"></div>
+        <div id="have" hidden>
+          <label>Public key, for the company <textarea id="public" readonly></textarea></label>
+          <details><summary>Backup of the secret</summary><label>Never give it to the company or anyone <input id="secret" readonly /></label></details>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="h-read" id="read" hidden>
+        <h2 id="h-read">Read a pot</h2>
+        <label>Receipts <select id="kind"><option value="practice">Practice receipts</option><option value="official">Real Austrian receipts</option></select></label>
+        <label>Pot number <input type="number" id="pot" min="0" step="1" /></label>
+        <button type="button" id="open">Open the claims</button>
+        <div id="open-out" aria-live="polite"></div>
+      </section>
+    </main>
+    <script type="module" src="./src/adviser.js"></script>
+  </body>
+</html>
