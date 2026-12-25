@@ -342,6 +342,11 @@ impl Bonafide {
         if e.ledger().timestamp() >= claim.until {
             return Err(Error::TooLate);
         }
+        // A refused company may have paid this receipt since the claim was made.
+        let paid_there = |c: Address| c != p.company && e.storage().persistent().has(&Key::Used(c, claim.used.clone()));
+        if p.terms.also_refuses.iter().any(paid_there) {
+            return Err(Error::AlreadyUsed);
+        }
         claim.state = State::Paid;
         e.storage().persistent().set(&Key::Claim(pot, number), &claim);
         pay(&e, &claim.who, claim.amount);

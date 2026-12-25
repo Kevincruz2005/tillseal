@@ -1109,3 +1109,77 @@ fn measure() {
     c.approve(&pot, &1);
     show("approve");
 }
+
+/// A company this one refuses may pay the receipt while it waits here, so the yes has to look again.
+#[test]
+fn approving_looks_again_at_the_companies_it_refuses() {
+    let w = World::new();
+    let other = Address::generate(&w.e);
+    StellarAssetClient::new(&w.e, &w.token).mint(&other, &(1_000_000 * CENT));
+    let mut mine = w.terms();
+    mine.also_refuses = vec![&w.e, other.clone(), w.company.clone()];
+    let here = w.c.open(&w.company, &mine);
+    let mut theirs = w.terms();
+    theirs.per_receipt = theirs.per_person;
+    let there = w.c.open(&other, &theirs);
+    w.join(here, &w.ana, 1);
+    w.join(there, &w.ana, 1);
+    let over = 11_000; // above what is paid at once, and two still fit in one person's share
+    let waiting = w.submit(here, &w.ana, &w.receipt(here, over, 7)).unwrap();
+    let alone = w.submit(here, &w.ana, &w.receipt(here, over, 8)).unwrap();
+    w.submit(there, &w.ana, &w.receipt(there, over, 7)).unwrap();
+    assert_eq!(flat(w.c.try_approve(&here, &waiting)), Err(Error::AlreadyUsed));
+    assert_eq!(w.has(&w.ana), over as i128 * CENT);
+    w.c.refuse(&here, &waiting); // the money can still go back
+    w.c.approve(&here, &alone); // a company that lists itself can still say yes
+    assert_eq!(w.has(&w.ana), 2 * over as i128 * CENT);
+}
+
+/// Random claims, answers, closes and jumps in time: the contract always holds exactly what it owes.
+#[test]
+fn walk_the_money_always_adds_up() {
+    let mut seen = [0u32; 6]; // paid at once, left waiting, approved, returned (refused), returned (expired), closed
+    for seed in 1u64..=40 {
+        let w = World::new();
+        w.e.cost_estimate().budget().reset_unlimited();
+        let mut x = seed.wrapping_mul(0x9e3779b97f4a7c15);
+        let mut now = NOON;
+        for step in 0..100u64 {
+            w.e.cost_estimate().budget().reset_unlimited();
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            let n = w.c.claims(&w.pot);
+            let pick = if n == 0 { 0 } else { (x >> 8) as u32 % n };
+            match x % 6 {
+                0 => {
+                    if matches!(w.c.try_window(&w.pot), Ok(Ok(_))) {
+                        if let Ok(number) = w.claim(1 + (x >> 16) % 20_000, (step % 7) as u8 + 1) {
+                            seen[(w.state(number) == State::Waiting) as usize] += 1;
+                        }
+                    }
+                }
+                1 => seen[2] += matches!(w.c.try_approve(&w.pot, &pick), Ok(Ok(()))) as u32,
+                2 => seen[3] += matches!(w.c.try_refuse(&w.pot, &pick), Ok(Ok(()))) as u32,
+                3 => seen[4] += matches!(w.c.try_expire(&w.pot, &pick), Ok(Ok(()))) as u32,
+                4 => seen[5] += matches!(w.c.try_close(&w.pot), Ok(Ok(v)) if v > 0) as u32,
+                _ => {
+                    now += (x >> 24) % (2 * DAY);
+                    w.at(now);
+                }
+            }
+            w.adds_up();
+            let p = w.c.pot(&w.pot);
+            let mut taken = 0;
+            for i in 0..w.c.claims(&w.pot) {
+                let claim = w.c.claimed(&w.pot, &i);
+                if claim.state != State::Returned {
+                    taken += claim.amount;
+                }
+            }
+            assert_eq!(w.c.share(&w.pot, &w.ana), p.terms.per_person - taken, "seed {seed} step {step}");
+        }
+    }
+    std::println!("paid, waiting, approved, refused, expired, closed: {seen:?}");
+    assert!(seen.iter().all(|&n| n > 0), "a path was never reached: {seen:?}");
+}
