@@ -52,10 +52,10 @@ pages and on-device proving, UltraHonk from Barretenberg 6.1.0).
 
 | | Contract |
 | --- | --- |
-| Practice copy (practice tills only) | `CCFJDN7OX4PWDLFMJ3PETH24RHH22OFCG62WXRJNE43NZHQE645SMCRE` |
-| Official copy (A-Trust and PrimeSign only) | `CAD63OE5S2TEHBNJYQCQ3P4AP7QRTG5EZQ6UIANZP3S7I73JFVIAVFSU` |
-| Proof checker | `CAAWX2LUV7IMRVUOTIA6MVKVFG2CSK3LPMXINUZG7Q4D6LSBGKIMANYK` |
-| Test euro (TEUR) | `CAMHL7F2U6DHHXO6KBDAWRMDZH4MVIURJLGHPBG5KRBXJIK7AAI6JABZ` |
+| Practice copy (practice tills only) | `CDSBHLPP6RFU3LWOFPKAB23B3EZFH3KWBTQGCR36GGAY4ECR355BMEBX` |
+| Official copy (A-Trust and PrimeSign only) | `CAV2VO4MPQYWZMPYGATF4ED7YW2XX5A3Z5L5GGBDFSJ77SVB7RAWRK72` |
+| Proof checker | `CDZR7NE4QFEESAH2KF5UOQX466JTJZV6JG4QAZ32BEKCV6J7XPI2CCG3` |
+| Test euro (TEUR) | `CAJRV4MLQSNUQLYUDJL53EEKZYU2HCSXHVGONPTA3MDCM4W3OBKDL5OI` |
 
 The other addresses are in `web/config.json`. No contract has an admin or can be upgraded. [`evidence.json`](evidence.json)
 links the transactions of one full run: payments, an approval, a refusal by the company and four refusals by the contract.
