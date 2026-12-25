@@ -59,8 +59,7 @@ code, pre { font-family: var(--mono); font-size: 0.85rem; overflow-wrap: anywher
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 /* The receipt, the envelope, the lunch card and the stamps, on every page that shows them. */
-.receipt { position: relative; width: 16rem; max-width: 100%; transform: rotate(-2deg); }
-.receipt .paper { filter: drop-shadow(0 8px 16px rgb(22 33 62 / 0.16)); }
+.receipt { position: relative; width: 16rem; max-width: 100%; transform: rotate(-2deg); filter: drop-shadow(0 10px 20px rgb(22 33 62 / 0.16)); }
 .paper { background: #fff; padding: 1.25rem 1.25rem 1.5rem; font: 0.95rem/1.5 var(--mono); text-align: left;
   mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%; }
 .paper p { margin: 0; overflow-wrap: anywhere; }
@@ -68,6 +67,7 @@ code, pre { font-family: var(--mono); font-size: 0.85rem; overflow-wrap: anywher
 .paper .small { text-align: center; color: var(--muted); font-size: 0.8rem; margin-bottom: 0.75rem; }
 .row { display: flex; justify-content: space-between; gap: 1rem; }
 .row.total { border-top: 2px dashed var(--line); margin-top: 0.5rem; padding-top: 0.5rem; font-weight: 700; font-size: 1.1rem; }
+.paper .signed { display: flex; align-items: center; gap: 0.75rem; margin-top: 1rem; font-size: 0.8rem; color: var(--muted); }
 .signed svg { flex: none; fill: var(--ink); }
 .envelope { position: relative; z-index: 1; height: 15rem; border-radius: 12px; padding: 1.25rem; text-align: left; display: flex; flex-direction: column; justify-content: space-between; gap: 0.75rem;
   background: repeating-linear-gradient(45deg, rgb(39 70 216 / 0.14) 0 2px, transparent 2px 9px), repeating-linear-gradient(-45deg, rgb(39 70 216 / 0.14) 0 2px, transparent 2px 9px), #c6d6ff;
@@ -140,7 +140,6 @@ fieldset.group > legend { font: 600 1.1rem var(--display); padding: 0 0.25rem; }
 .figure span { color: var(--muted); }
 .figure strong { font: 700 1.5rem var(--display); }
 .figures .figure { background: var(--page); border-radius: 8px; padding: 0.5rem 0.75rem; }
-meter { width: 100%; height: 0.75rem; }
 h4 { margin: 1rem 0 0.25rem; font-size: 1rem; }
 .scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; margin: 0.5rem 0; }

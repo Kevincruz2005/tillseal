@@ -90,11 +90,11 @@ function setReceipt(qr) {
 }
 /** Another receipt may be from another till, so an uploaded certificate goes too. */
 function changed() {
-  let receipt;
+  let paper = "";
   try {
-    receipt = parseReceipt($("#qr").value.trim());
+    paper = receiptPaper(parseReceipt($("#qr").value.trim()));
   } catch {} // half-typed text shows nothing; pressing the button says what is wrong
-  $("#summary").replaceChildren(receipt ? receiptPaper(receipt) : "");
+  $("#summary").replaceChildren(paper);
   $("#certificate").value = "";
   $("#certificate-label").hidden = true;
   $("#claim-out").replaceChildren();

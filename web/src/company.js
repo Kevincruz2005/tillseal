@@ -156,7 +156,6 @@ async function potCard(mine) {
       figure("Left in the pot", money(left)),
       figure("On workers' cards", money(owed)),
       figure("People with a card", `${joined} of ${t.invites.length}`)),
-    el("meter", { min: 0, max: Number(t.budget), value: Number(left), title: `${money(left)} of ${money(t.budget)} left`, ariaLabel: `${money(left)} of ${money(t.budget)} left` }),
     el("details", {}, el("summary", {}, `Links for ${mine.invites.length} people`),
       ...mine.invites.map((secret, i) => link(mine, pot, secret, i + 1))),
     el("h4", {}, "Lunches paid"),
