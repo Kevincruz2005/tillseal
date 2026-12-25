@@ -207,10 +207,13 @@ onPress($("#prove"), $("#prove-out"), async (box, status) => {
   }
   if ($("#qr").value.trim() !== qr) return; // changed while proving
   proven = args;
+  const listed = Number(await chain.read(id, "tills"));
   const amount = chain.unitsFromCents(args.receipt.cents);
   box.replaceChildren(el("p", { className: "good" },
     `Proof ready for ${money(amount)}. `,
     amount > trip.terms.per_receipt ? "This is over the limit: it will wait for the company." : "This is within the limit: it is paid at once.",
+    ` The public record will show that the shop is one of the ${listed} tills listed so far.`,
+    listed < 10 ? " That is very few: someone could work out which." : "",
   ));
   $("#claim").disabled = false;
 }, () => [$("#prove"), $("#ring")]);
@@ -223,7 +226,7 @@ onPress($("#list-it"), $("#prove-out"), async (box) => {
   await chain.friendbot(stranger);
   await chain.ensureTill(id, till.issuer, till.certificate, stranger);
   $("#list-till").hidden = true;
-  box.replaceChildren(el("p", { className: "good" }, "Listed. Press “Make the proof” again. Claiming later, not right away, makes the two harder to connect."));
+  box.replaceChildren(el("p", { className: "good" }, "Listed. Press “Make the proof” again. The shop is hidden only among the tills listed when the proof is made, so the more are listed by then, the better."));
 });
 
 onPress($("#claim"), $("#claim-out"), async (box) => {

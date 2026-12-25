@@ -32,7 +32,7 @@
           <label>Total per person, TEUR <input name="per_person" inputmode="decimal" value="200" required /></label>
           <label>Budget for the trip, TEUR (moves into the contract now) <input name="budget" inputmode="decimal" value="400" required /></label>
           <label>Number of people (1 to 20) <input type="number" name="people" min="1" max="20" value="2" required /></label>
-          <label>Also refuse receipts these companies have paid (their addresses, up to 10, optional) <textarea name="refuses" spellcheck="false"></textarea></label>
+          <label>Also refuse receipts these companies have paid (their addresses, up to 10, optional). It works one way: for both to refuse, each adds the other <textarea name="refuses" spellcheck="false"></textarea></label>
           <button id="open">Create the trip</button>
         </form>
         <div id="new-out" aria-live="polite"></div>

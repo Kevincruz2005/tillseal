@@ -89,7 +89,7 @@ onPress($("#open"), $("#new-out"), async (box) => {
 /** The stored pot number was a prediction until the transaction confirmed, so look from there on. */
 async function findPot(trip) {
   const mine = hex(Keypair.fromSecret(trip.invites[0]).rawPublicKey());
-  for (let pot = trip.pot; pot < trip.pot + 20; pot++) {
+  for (let pot = trip.pot; ; pot++) { // ends at the first pot that does not exist
     let found;
     try {
       found = await chain.read(trip.contract, "pot", { pot });
@@ -99,7 +99,6 @@ async function findPot(trip) {
     }
     if (found.company === trip.company && found.terms.invites.some((k) => hex(k) === mine)) return { pot, ...found };
   }
-  return null;
 }
 
 const STATES = ["Paid", "Waiting for your answer", "Returned to the pot"];

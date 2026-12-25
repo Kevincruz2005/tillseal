@@ -173,6 +173,7 @@ onPress($("#record"), $("#record-out"), async (box) => {
   const tx = await chain.transaction(state.paid.hash);
   if (tx.status !== "SUCCESS") throw new Error("The server no longer has this transaction. Press “Get paid” for a new one.");
   const { fn, args: [pot, who, receipt, proof] } = chain.decodeCall(tx.envelopeXdr);
+  const listed = Number(await chain.read(state.id, "tills"));
   box.append(
     el("h3", {}, "What anyone can see"),
     rows([
@@ -182,12 +183,12 @@ onPress($("#record"), $("#record-out"), async (box) => {
       ["Amount", money(chain.unitsFromCents(receipt.cents))],
       ["Purchase", `some time from ${stamp(receipt.from)} to ${stamp(receipt.to)}`],
       ["One-time code", el("code", {}, hex(receipt.used))],
-      ["Till list", el("code", {}, `${short(hex(receipt.root))} (fingerprint of the whole list, not of one till)`)],
+      ["Till list", el("code", {}, `${short(hex(receipt.root))} (fingerprint of the whole list at that moment, which also shows how many tills it held)`)],
       ["Locked copy", el("code", {}, `${short(hex(receipt.copy))} (${receipt.copy.length} bytes, plus ${receipt.sender.length} to unlock it)`)],
       ["Proof", `${proof.length.toLocaleString("en")} bytes`],
     ]),
     el("h3", {}, "What is not in it"),
-    el("ul", {}, ...["The shop, or which till it was", "The receipt number", "The exact date and time", "The till's signature and the receipt's text"].map((t) => el("li", {}, t))),
+    el("ul", {}, ...[`Which shop or till: only that it is one of the ${listed} listed`, "The receipt number", "The exact date and time", "The till's signature and the receipt's text"].map((t) => el("li", {}, t))),
     el("p", {}, "Two limits: the company can unlock the copy and read the whole receipt. And someone who already holds the receipt, such as the shop, can work out its one-time code and find this payment."),
     el("p", {}, txLink(state.paid.hash, "Check it yourself on stellar.expert")),
   );
