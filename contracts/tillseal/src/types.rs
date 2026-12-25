@@ -11,17 +11,19 @@ pub enum Error {
     NoSuchPot = 6,
     Closed = 7,
     BadInvite = 8,
-    NotJoined = 9,
+    AlreadyJoined = 9,
     NotRecent = 10,
     UnknownList = 11,
     BadNumber = 12,
     AlreadyUsed = 13,
-    OverAllowance = 14,
+    AlreadyToday = 14,
     NotEnoughLeft = 15,
     BadProof = 16,
-    NothingWaiting = 17,
-    TooLate = 18,
+    CardSpent = 17,
+    UnknownCard = 18,
     StillOpen = 19,
+    DayOff = 20,
+    BadKind = 21,
 }
 
 /// Who certifies tills. `code` is the number printed on receipts as R1-AT<code>. One code may have several keys.
@@ -33,22 +35,26 @@ pub struct Issuer {
     pub exponent: u32,
 }
 
-/// What a company decides when it opens a pot. Amounts are in the token's smallest unit, days are yyyymmdd in Austria.
+/// What a company decides when it opens a pot. Days are yyyymmdd in Austria, the two limits are cents.
 #[contracttype]
 #[derive(Clone)]
 pub struct Terms {
+    /// First and last day of lunches, in one calendar year.
     pub first: u32,
     pub last: u32,
-    /// More than this waits for the company's yes.
-    pub per_receipt: i128,
-    pub per_person: i128,
+    /// The most one lunch pays: at a restaurant at most 800, at a grocery shop at most 200.
+    pub meal: u64,
+    pub grocery: u64,
+    /// In the token's smallest unit.
     pub budget: i128,
     /// One ed25519 public key per person. Its secret half travels in that person's link and works once.
     pub invites: Vec<BytesN<32>>,
+    /// Days without lunch money.
+    pub days_off: Vec<u32>,
     /// Other companies whose paid receipts this pot refuses.
     pub also_refuses: Vec<Address>,
-    /// The company's Grumpkin public key, x then y. Every claim carries the receipt locked to it.
-    pub company_key: BytesN<64>,
+    /// The tax adviser's Grumpkin public key, x then y. Every claim carries the receipt and the card's owner locked to it.
+    pub adviser_key: BytesN<64>,
 }
 
 #[contracttype]
@@ -56,44 +62,56 @@ pub struct Terms {
 pub struct Pot {
     pub company: Address,
     pub terms: Terms,
-    /// Money neither paid nor set aside.
+    /// Money not yet on a card. The company gets it back after closing.
     pub left: i128,
-    /// No claim is taken from this moment on.
+    /// Money on cards, not yet cashed out. It is the workers'.
+    pub owed: i128,
+    /// No lunch is taken from this moment on.
     pub closes: u64,
+    /// How many people have joined.
+    pub joined: u32,
 }
 
-/// What a claim says, besides the proof. `from`, `to` are yyyymmddhhmmss and must equal `window(pot)`.
+/// What a lunch claim says, besides the proof.
 #[contracttype]
 #[derive(Clone)]
-pub struct Receipt {
+pub struct Lunch {
     pub cents: u64,
-    pub from: u64,
-    pub to: u64,
+    /// The day on the receipt.
+    pub day: u32,
     /// Root of the till list the proof was made against.
-    pub root: BytesN<32>,
+    pub till_root: BytesN<32>,
     /// One-time code of this receipt.
     pub used: BytesN<32>,
     pub sender: BytesN<64>,
-    pub copy: BytesN<256>,
+    pub copy: BytesN<224>,
+    /// Root of the card list the proof was made against, the old card's one-time code, the new card, and the day's
+    /// one-time code.
+    pub card_root: BytesN<32>,
+    pub spent: BytesN<32>,
+    pub card: BytesN<32>,
+    pub day_code: BytesN<32>,
 }
 
+/// What a cash-out or a year's report says, besides the proof. `owner` and `total` are zero unless reporting.
 #[contracttype]
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum State {
-    Paid = 0,
-    Waiting = 1,
-    Returned = 2,
+#[derive(Clone)]
+pub struct Change {
+    pub cents: u64,
+    pub card_root: BytesN<32>,
+    pub spent: BytesN<32>,
+    pub card: BytesN<32>,
+    pub owner: BytesN<32>,
+    pub total: u64,
 }
 
+/// What stays of a lunch for the tax adviser.
 #[contracttype]
 #[derive(Clone)]
 pub struct Claim {
-    pub who: Address,
+    pub day: u32,
     pub amount: i128,
-    pub state: State,
-    /// A waiting claim returns to the pot from this moment on.
-    pub until: u64,
     pub used: BytesN<32>,
     pub sender: BytesN<64>,
-    pub copy: BytesN<256>,
+    pub copy: BytesN<224>,
 }

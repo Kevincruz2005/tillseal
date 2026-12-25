@@ -1,7 +1,8 @@
 #![no_std]
-//! TillSeal pays people back for receipts that an Austrian till sealed, without publishing the receipt.
-//! A company locks money for a trip. A traveller proves in zero knowledge that a listed till sealed a receipt for
-//! that amount inside the trip, and is paid. The contract never sees the receipt.
+//! TillSeal pays lunch money for receipts that an Austrian till sealed, without publishing the receipt or whose it is.
+//! A company locks money in a pot. A worker's device proves that a listed food till sealed a receipt that day, and
+//! the lunch is added to a card that only the worker can read. The contract never sees the receipt, the shop or the
+//! card's balance.
 use soroban_sdk::{
     contract, contractclient, contractevent, contractimpl, contracttype, crypto::bn254::Bn254Fr, token, xdr::ToXdr,
     Address, Bytes, BytesN, Env, Vec, U256,
@@ -19,38 +20,52 @@ const MODULUS: [u8; 32] = [
     0x30, 0x64, 0x4e, 0x72, 0xe1, 0x31, 0xa0, 0x29, 0xb8, 0x50, 0x45, 0xb6, 0x81, 0x81, 0x58, 0x5d, 0x28, 0x33, 0xe8,
     0x48, 0x79, 0xb9, 0x70, 0x91, 0x43, 0xe1, 0xf5, 0x93, 0xf0, 0x00, 0x00, 0x01,
 ];
-const LONGEST_TRIP: i64 = 60;
 /// A mistyped year must not lock the money away for good.
 const FURTHEST_END: i64 = 365;
 const MOST_INVITES: u32 = 20;
 const MOST_REFUSED: u32 = 10;
-/// How long a company has to say yes or no.
-const WAIT: u64 = 7 * 86_400;
+const MOST_DAYS_OFF: u32 = 60;
+/// The most a lunch may pay and stay tax-free, in cents: at a restaurant and at a grocery shop (LStR 2002, Rz 93-96).
+const MEAL: u64 = 800;
+const GROCERY: u64 = 200;
 
 #[contracttype]
 enum Key {
     Token,
-    Verifier,
+    LunchVerifier,
+    CardVerifier,
+    /// Who may say which tills sell food.
+    Operator,
     Issuers,
     Tree,
     Leaf(u32),
+    /// A till, whatever it sells: one till is listed once.
     Listed(BytesN<32>),
     Root(BytesN<32>),
     Pots,
     Pot(u32),
     /// Set once this pot's invite has been used.
     Invite(u32, BytesN<32>),
-    Share(u32, Address),
+    Owner(u32, BytesN<32>),
+    Cards(u32),
+    Card(u32, u32),
+    CardRoot(u32, BytesN<32>),
+    /// What spending a card changed, in cents. Set once per card.
+    Spent(u32, BytesN<32>),
+    /// Set for each worker and day that had a lunch, under a code only the worker can work out.
+    Day(u32, BytesN<32>),
     Claims(u32),
     Claim(u32, u32),
-    /// Set while this company has paid, or set money aside for, this receipt.
+    /// Set once this company has paid this receipt.
     Used(Address, BytesN<32>),
+    Report(u32, BytesN<32>),
 }
 
 #[contractevent]
 pub struct TillAdded {
     #[topic]
     pub index: u32,
+    pub kind: u32,
     pub leaf: BytesN<32>,
     pub root: BytesN<32>,
 }
@@ -59,11 +74,8 @@ pub struct TillAdded {
 pub struct Claimed {
     #[topic]
     pub pot: u32,
-    #[topic]
-    pub who: Address,
     pub number: u32,
     pub amount: i128,
-    pub state: State,
 }
 
 /// `contracts/verifier`, as far as this contract knows it.
@@ -116,27 +128,30 @@ fn on_curve(e: &Env, key: &BytesN<64>) -> bool {
     y.clone() * y == x.clone() * x.clone() * x - Bn254Fr::from_u256(U256::from_u32(e, 17))
 }
 
-/// BadTerms unless the pot makes sense. Returns the last day of the trip.
+/// BadTerms unless the pot makes sense. Returns the last day of lunches.
 fn check(e: &Env, t: &Terms) -> Result<i64, Error> {
     let (first, last) = date::day(t.first).zip(date::day(t.last)).ok_or(Error::BadTerms)?;
     let today = date::today(e.ledger().timestamp());
     let distinct = (0..t.invites.len()).all(|i| t.invites.first_index_of(t.invites.get_unchecked(i)) == Some(i));
     let good = first <= last
         && last >= today
-        && last - first <= LONGEST_TRIP
+        && t.first / 10_000 == t.last / 10_000
         && last <= today + FURTHEST_END
-        && 0 < t.per_receipt
-        && t.per_receipt <= t.per_person
+        && (1..=MEAL).contains(&t.meal)
+        && (1..=GROCERY).contains(&t.grocery)
         && t.budget > 0
         && (1..=MOST_INVITES).contains(&t.invites.len())
         && distinct
+        && t.days_off.len() <= MOST_DAYS_OFF
+        && t.days_off.iter().all(|d| date::day(d).is_some())
         && t.also_refuses.len() <= MOST_REFUSED
-        && canonical(&t.company_key)
-        && on_curve(e, &t.company_key);
+        && canonical(&t.adviser_key)
+        && on_curve(e, &t.adviser_key);
     good.then_some(last).ok_or(Error::BadTerms)
 }
 
-fn window_of(e: &Env, p: &Pot) -> Result<(u64, u64), Error> {
+/// The days a lunch claimed now may be from: today and the two before, inside the pot.
+fn window_of(e: &Env, p: &Pot) -> Result<(u32, u32), Error> {
     let now = e.ledger().timestamp();
     if now >= p.closes {
         return Err(Error::Closed);
@@ -148,43 +163,55 @@ fn window_of(e: &Env, p: &Pot) -> Result<(u64, u64), Error> {
     if from > to {
         return Err(Error::NotRecent);
     }
-    Ok((date::date(from) as u64 * 1_000_000, date::date(to) as u64 * 1_000_000 + 235_959))
+    Ok((date::date(from), date::date(to)))
 }
 
-/// The 18 public values of the proof, in the circuit's order.
-fn public_values(e: &Env, r: &Receipt, who: &BytesN<32>, company_key: &BytesN<64>) -> Bytes {
-    let mut public = Bytes::new(e);
-    for number in [r.cents, r.from, r.to] {
-        public.extend_from_array(&[0; 24]);
-        public.extend_from_array(&number.to_be_bytes());
-    }
-    public.extend_from_array(&who.to_array());
-    public.extend_from_array(&company_key.to_array());
-    public.extend_from_array(&r.root.to_array());
-    public.extend_from_array(&r.used.to_array());
-    public.extend_from_array(&r.sender.to_array());
-    public.extend_from_array(&r.copy.to_array());
-    public
+/// A number as one of the proof's public values.
+fn put(public: &mut Bytes, number: u64) {
+    public.extend_from_array(&[0; 24]);
+    public.extend_from_array(&number.to_be_bytes());
 }
 
-/// The pot and claim, if that claim is still waiting for an answer.
-fn waiting(e: &Env, pot: u32, number: u32) -> Result<(Pot, Claim), Error> {
-    let p = load(e, pot)?;
-    let claim: Option<Claim> = e.storage().persistent().get(&Key::Claim(pot, number));
-    let claim = claim.filter(|c| c.state == State::Waiting).ok_or(Error::NothingWaiting)?;
-    Ok((p, claim))
+/// SHA-256 with the first byte zeroed, so that it is below the field modulus.
+fn short_hash(e: &Env, bytes: &Bytes) -> BytesN<32> {
+    let mut hash = e.crypto().sha256(bytes).to_array();
+    hash[0] = 0;
+    BytesN::from_array(e, &hash)
 }
 
-/// Puts a waiting claim's money back and frees its receipt.
-fn give_back(e: &Env, pot: u32, number: u32, mut p: Pot, mut claim: Claim) {
+/// This contract and one of its pots, in bytes.
+fn here(e: &Env, pot: u32) -> Bytes {
+    let mut bytes = e.current_contract_address().to_xdr(e);
+    bytes.extend_from_array(&pot.to_be_bytes());
+    bytes
+}
+
+fn verified(e: &Env, verifier: Key, public: &Bytes, proof: &Bytes) -> Result<(), Error> {
+    let verifier = VerifierClient::new(e, &e.storage().instance().get(&verifier).unwrap());
+    matches!(verifier.try_verify(public, proof), Ok(Ok(true))).then_some(()).ok_or(Error::BadProof)
+}
+
+/// Appends a leaf to one of the lists and remembers the new root. Returns the leaf's place and the root.
+fn append(
+    e: &Env,
+    hasher: &mut tree::Hasher,
+    list: Key,
+    leaf: U256,
+    place: impl Fn(u32) -> Key,
+    known: impl Fn(BytesN<32>) -> Key,
+) -> Result<(u32, BytesN<32>), Error> {
     let store = e.storage().persistent();
-    let share = Key::Share(pot, claim.who.clone());
-    p.left += claim.amount;
-    store.set(&share, &(store.get::<_, i128>(&share).unwrap() + claim.amount));
-    store.remove(&Key::Used(p.company.clone(), claim.used.clone()));
-    claim.state = State::Returned;
-    store.set(&Key::Claim(pot, number), &claim);
-    store.set(&Key::Pot(pot), &p);
+    let mut tree = store.get(&list).unwrap_or_else(|| tree::Tree::new(e));
+    let index = tree.count;
+    if index == 1 << tree::DEPTH {
+        return Err(Error::ListFull);
+    }
+    store.set(&place(index), &word(&leaf));
+    tree.push(hasher, leaf);
+    let root = word(&tree.root);
+    store.set(&list, &tree);
+    store.set(&known(root.clone()), &());
+    Ok((index, root))
 }
 
 #[contract]
@@ -192,37 +219,44 @@ pub struct TillSeal;
 
 #[contractimpl]
 impl TillSeal {
-    pub fn __constructor(e: Env, token: Address, verifier: Address, issuers: Vec<Issuer>) {
+    pub fn __constructor(
+        e: Env,
+        token: Address,
+        lunch_verifier: Address,
+        card_verifier: Address,
+        operator: Address,
+        issuers: Vec<Issuer>,
+    ) {
         e.storage().instance().set(&Key::Token, &token);
-        e.storage().instance().set(&Key::Verifier, &verifier);
+        e.storage().instance().set(&Key::LunchVerifier, &lunch_verifier);
+        e.storage().instance().set(&Key::CardVerifier, &card_verifier);
+        e.storage().instance().set(&Key::Operator, &operator);
         // Not in instance storage: only add_till should pay for loading the moduli.
         e.storage().persistent().set(&Key::Issuers, &issuers);
     }
 
-    // ---- the till list: anyone may add a till whose certificate an issuer signed; nobody can remove one ----
+    // ---- the food tills: a till needs an issuer's certificate and the operator's word that it sells food.
+    // Nobody can remove one, and the operator has no say over money. ----
 
-    /// Returns the till's place in the list.
-    pub fn add_till(e: Env, issuer: u32, certificate: Bytes) -> Result<u32, Error> {
+    /// `kind` is 1 for meals and 2 for groceries. Returns the till's place in the list.
+    pub fn add_till(e: Env, issuer: u32, certificate: Bytes, kind: u32) -> Result<u32, Error> {
+        e.storage().instance().get::<_, Address>(&Key::Operator).unwrap().require_auth();
+        if !(1..=2).contains(&kind) {
+            return Err(Error::BadKind);
+        }
         let (serial, key) = certified(&e, issuer, &certificate)?;
-        let store = e.storage().persistent();
-        let mut hasher = tree::Hasher::new(&e);
-        let leaf = hasher.leaf(&key, &serial, issuer);
-        let name = word(&leaf);
-        if store.has(&Key::Listed(name.clone())) {
+        let mut name = Bytes::from_array(&e, &key);
+        name.extend_from_array(&serial);
+        name.extend_from_array(&issuer.to_be_bytes());
+        let listed = Key::Listed(e.crypto().sha256(&name).to_bytes());
+        if e.storage().persistent().has(&listed) {
             return Err(Error::TillAlreadyListed);
         }
-        let mut list = store.get(&Key::Tree).unwrap_or_else(|| tree::Tree::new(&e));
-        let index = list.count;
-        if index == 1 << tree::DEPTH {
-            return Err(Error::ListFull);
-        }
-        list.push(&mut hasher, leaf);
-        let root = word(&list.root);
-        store.set(&Key::Tree, &list);
-        store.set(&Key::Leaf(index), &name);
-        store.set(&Key::Listed(name.clone()), &index);
-        store.set(&Key::Root(root.clone()), &());
-        TillAdded { index, leaf: name, root }.publish(&e);
+        let mut hasher = tree::Hasher::new(&e);
+        let leaf = hasher.leaf(&key, &serial, issuer, kind);
+        let (index, root) = append(&e, &mut hasher, Key::Tree, leaf.clone(), Key::Leaf, Key::Root)?;
+        e.storage().persistent().set(&listed, &index);
+        TillAdded { index, kind, leaf: word(&leaf), root }.publish(&e);
         Ok(index)
     }
     pub fn tills(e: Env) -> u32 {
@@ -245,129 +279,12 @@ impl TillSeal {
         let id: u32 = e.storage().instance().get(&Key::Pots).unwrap_or(0);
         e.storage().instance().set(&Key::Pots, &(id + 1));
         token(&e).transfer(&company, e.current_contract_address(), &terms.budget);
-        let pot = Pot { company, left: terms.budget, closes: date::midnight(last + 3), terms };
+        let closes = date::midnight(last + 3);
+        let pot = Pot { company, left: terms.budget, owed: 0, closes, joined: 0, terms };
         e.storage().persistent().set(&Key::Pot(id), &pot);
         Ok(id)
     }
-    /// What the invite key in a person's link signs to bind that link to their address.
-    pub fn invitation(e: Env, pot: u32, who: Address) -> Bytes {
-        let mut message = e.current_contract_address().to_xdr(&e);
-        message.extend_from_array(&pot.to_be_bytes());
-        message.append(&who.to_xdr(&e));
-        message
-    }
-    /// Needs no authorisation from `who`: only the holder of the link can produce the signature.
-    pub fn join(e: Env, pot: u32, who: Address, invite: BytesN<32>, signature: BytesN<64>) -> Result<(), Error> {
-        let p = load(&e, pot)?;
-        let store = e.storage().persistent();
-        let used = Key::Invite(pot, invite.clone());
-        let share = Key::Share(pot, who.clone());
-        if !p.terms.invites.contains(&invite) || store.has(&used) || store.has(&share) {
-            return Err(Error::BadInvite);
-        }
-        // A wrong signature traps here: the host offers no check that returns false.
-        e.crypto().ed25519_verify(&invite, &Self::invitation(e.clone(), pot, who), &signature);
-        store.set(&used, &());
-        store.set(&share, &p.terms.per_person);
-        Ok(())
-    }
-    /// The number a proof carries so that it fits one contract, one pot and one claimant.
-    pub fn who(e: Env, pot: u32, who: Address) -> BytesN<32> {
-        let mut hash = e.crypto().sha256(&Self::invitation(e.clone(), pot, who)).to_array();
-        hash[0] = 0; // below the field modulus
-        BytesN::from_array(&e, &hash)
-    }
-    /// The purchase times a claim made now may cover, as yyyymmddhhmmss.
-    pub fn window(e: Env, pot: u32) -> Result<(u64, u64), Error> {
-        window_of(&e, &load(&e, pot)?)
-    }
-    /// Returns the claim's number in this pot.
-    pub fn claim(e: Env, pot: u32, who: Address, receipt: Receipt, proof: Bytes) -> Result<u32, Error> {
-        who.require_auth();
-        let store = e.storage().persistent();
-        let mut p = load(&e, pot)?;
-        let now = e.ledger().timestamp();
-        if now >= p.closes {
-            return Err(Error::Closed);
-        }
-        let share_key = Key::Share(pot, who.clone());
-        let share: i128 = store.get(&share_key).ok_or(Error::NotJoined)?;
-        if (receipt.from, receipt.to) != window_of(&e, &p)? {
-            return Err(Error::NotRecent);
-        }
-        if !store.has(&Key::Root(receipt.root.clone())) {
-            return Err(Error::UnknownList);
-        }
-        if !(canonical(&receipt.used) && canonical(&receipt.sender) && canonical(&receipt.copy)) {
-            return Err(Error::BadNumber);
-        }
-        let used = |company: Address| Key::Used(company, receipt.used.clone());
-        if store.has(&used(p.company.clone())) || p.terms.also_refuses.iter().any(|c| store.has(&used(c))) {
-            return Err(Error::AlreadyUsed);
-        }
-        // Receipts are in cents; the token may count smaller units.
-        let amount = receipt.cents as i128 * 10i128.pow(token(&e).decimals() - 2);
-        if receipt.cents == 0 || amount > share {
-            return Err(Error::OverAllowance);
-        }
-        if amount > p.left {
-            return Err(Error::NotEnoughLeft);
-        }
-        let public = public_values(&e, &receipt, &Self::who(e.clone(), pot, who.clone()), &p.terms.company_key);
-        let verifier = VerifierClient::new(&e, &e.storage().instance().get(&Key::Verifier).unwrap());
-        if !matches!(verifier.try_verify(&public, &proof), Ok(Ok(true))) {
-            return Err(Error::BadProof);
-        }
-
-        store.set(&used(p.company.clone()), &());
-        p.left -= amount;
-        store.set(&share_key, &(share - amount));
-        store.set(&Key::Pot(pot), &p);
-        let number: u32 = store.get(&Key::Claims(pot)).unwrap_or(0);
-        store.set(&Key::Claims(pot), &(number + 1));
-        let (state, until) =
-            if amount <= p.terms.per_receipt { (State::Paid, 0) } else { (State::Waiting, now + WAIT) };
-        let Receipt { used, sender, copy, .. } = receipt;
-        let claim = Claim { who: who.clone(), amount, state, until, used, sender, copy };
-        store.set(&Key::Claim(pot, number), &claim);
-        if state == State::Paid {
-            pay(&e, &who, amount);
-        }
-        Claimed { pot, who, number, amount, state }.publish(&e);
-        Ok(number)
-    }
-    pub fn approve(e: Env, pot: u32, number: u32) -> Result<(), Error> {
-        let (p, mut claim) = waiting(&e, pot, number)?;
-        p.company.require_auth();
-        if e.ledger().timestamp() >= claim.until {
-            return Err(Error::TooLate);
-        }
-        // A refused company may have paid this receipt since the claim was made.
-        let paid_there = |c: Address| c != p.company && e.storage().persistent().has(&Key::Used(c, claim.used.clone()));
-        if p.terms.also_refuses.iter().any(paid_there) {
-            return Err(Error::AlreadyUsed);
-        }
-        claim.state = State::Paid;
-        e.storage().persistent().set(&Key::Claim(pot, number), &claim);
-        pay(&e, &claim.who, claim.amount);
-        Ok(())
-    }
-    pub fn refuse(e: Env, pot: u32, number: u32) -> Result<(), Error> {
-        let (p, claim) = waiting(&e, pot, number)?;
-        p.company.require_auth();
-        give_back(&e, pot, number, p, claim);
-        Ok(())
-    }
-    /// Anyone may return a claim the company left waiting too long.
-    pub fn expire(e: Env, pot: u32, number: u32) -> Result<(), Error> {
-        let (p, claim) = waiting(&e, pot, number)?;
-        if e.ledger().timestamp() < claim.until {
-            return Err(Error::StillOpen);
-        }
-        give_back(&e, pot, number, p, claim);
-        Ok(())
-    }
-    /// Sends the company what is neither paid nor waiting, once the pot has closed.
+    /// Sends the company what never reached a card, once the pot has closed. Money on cards stays.
     pub fn close(e: Env, pot: u32) -> Result<i128, Error> {
         let mut p = load(&e, pot)?;
         p.company.require_auth();
@@ -381,6 +298,211 @@ impl TillSeal {
         Ok(left)
     }
 
+    // ---- cards ----
+
+    /// What the invite key in a person's link signs to bind that link to their card.
+    pub fn invitation(e: Env, pot: u32, owner: BytesN<32>, salt: BytesN<32>) -> Bytes {
+        let mut message = here(&e, pot);
+        message.extend_from_array(&owner.to_array());
+        message.extend_from_array(&salt.to_array());
+        message
+    }
+    /// Gives the holder of a link an empty card. Anyone may send it: only the link's holder can produce the signature.
+    /// `owner` and `salt` come from the worker's secret, which the contract never sees. Returns the card's place.
+    pub fn join(
+        e: Env,
+        pot: u32,
+        invite: BytesN<32>,
+        signature: BytesN<64>,
+        owner: BytesN<32>,
+        salt: BytesN<32>,
+    ) -> Result<u32, Error> {
+        let mut p = load(&e, pot)?;
+        if e.ledger().timestamp() >= p.closes {
+            return Err(Error::Closed);
+        }
+        let store = e.storage().persistent();
+        let used = Key::Invite(pot, invite.clone());
+        if !p.terms.invites.contains(&invite) || store.has(&used) {
+            return Err(Error::BadInvite);
+        }
+        if !(canonical(&owner) && canonical(&salt)) {
+            return Err(Error::BadNumber);
+        }
+        let joined = Key::Owner(pot, owner.clone());
+        if store.has(&joined) {
+            return Err(Error::AlreadyJoined);
+        }
+        // A wrong signature traps here: the host offers no check that returns false.
+        let message = Self::invitation(e.clone(), pot, owner.clone(), salt.clone());
+        e.crypto().ed25519_verify(&invite, &message, &signature);
+        store.set(&used, &());
+        store.set(&joined, &());
+        p.joined += 1;
+        store.set(&Key::Pot(pot), &p);
+
+        // As the circuits hash a card: nothing taken, nothing on it.
+        let mut hasher = tree::Hasher::new(&e);
+        let number = |b: &BytesN<32>| U256::from_be_bytes(&e, &b.clone().into());
+        let zero = U256::from_u32(&e, 0);
+        let amounts = hasher.pair(&zero, &zero);
+        let inner = hasher.pair(&amounts, &number(&salt));
+        let card = hasher.pair(&number(&owner), &inner);
+        let place = |i| Key::Card(pot, i);
+        append(&e, &mut hasher, Key::Cards(pot), card, place, |r| Key::CardRoot(pot, r)).map(|(index, _)| index)
+    }
+    pub fn cards(e: Env, pot: u32) -> u32 {
+        e.storage().persistent().get::<_, tree::Tree>(&Key::Cards(pot)).map_or(0, |t| t.count)
+    }
+    pub fn card(e: Env, pot: u32, index: u32) -> BytesN<32> {
+        e.storage().persistent().get(&Key::Card(pot, index)).unwrap()
+    }
+    /// What spending the card with this one-time code changed, if it was spent. From these a worker's device finds its
+    /// card again with nothing but the secret.
+    pub fn spent(e: Env, pot: u32, code: BytesN<32>) -> Option<i64> {
+        e.storage().persistent().get(&Key::Spent(pot, code))
+    }
+    /// The number a proof carries so that it fits one contract and one pot.
+    pub fn scope(e: Env, pot: u32) -> BytesN<32> {
+        short_hash(&e, &here(&e, pot))
+    }
+    /// The number a cash-out proof carries so that only `to` can be paid.
+    pub fn payee(e: Env, pot: u32, to: Address) -> BytesN<32> {
+        let mut bytes = here(&e, pot);
+        bytes.append(&to.to_xdr(&e));
+        short_hash(&e, &bytes)
+    }
+    /// The first and last day a lunch claimed now may be from, as yyyymmdd.
+    pub fn window(e: Env, pot: u32) -> Result<(u32, u32), Error> {
+        window_of(&e, &load(&e, pot)?)
+    }
+
+    /// Puts a lunch on a card. Nobody signs: the proof says whose card changes, and it can only change that one, so it
+    /// does not matter who sends it. Returns the claim's number in this pot.
+    pub fn claim(e: Env, pot: u32, lunch: Lunch, proof: Bytes) -> Result<u32, Error> {
+        let store = e.storage().persistent();
+        let mut p = load(&e, pot)?;
+        let (from, to) = window_of(&e, &p)?;
+        if lunch.day < from || lunch.day > to || date::day(lunch.day).is_none() {
+            return Err(Error::NotRecent);
+        }
+        if p.terms.days_off.contains(lunch.day) {
+            return Err(Error::DayOff);
+        }
+        if !store.has(&Key::Root(lunch.till_root.clone())) {
+            return Err(Error::UnknownList);
+        }
+        if !store.has(&Key::CardRoot(pot, lunch.card_root.clone())) {
+            return Err(Error::UnknownCard);
+        }
+        let numbers = canonical(&lunch.used)
+            && canonical(&lunch.sender)
+            && canonical(&lunch.copy)
+            && canonical(&lunch.spent)
+            && canonical(&lunch.card)
+            && canonical(&lunch.day_code);
+        if !numbers {
+            return Err(Error::BadNumber);
+        }
+        // The order matters to a person reading a refusal: the receipt, then the day, then the card.
+        let used = |company: Address| Key::Used(company, lunch.used.clone());
+        if store.has(&used(p.company.clone())) || p.terms.also_refuses.iter().any(|c| store.has(&used(c))) {
+            return Err(Error::AlreadyUsed);
+        }
+        let day = Key::Day(pot, lunch.day_code.clone());
+        if store.has(&day) {
+            return Err(Error::AlreadyToday);
+        }
+        let spent = Key::Spent(pot, lunch.spent.clone());
+        if store.has(&spent) {
+            return Err(Error::CardSpent);
+        }
+        // Lunches are in cents; the token may count smaller units.
+        let amount = lunch.cents as i128 * 10i128.pow(token(&e).decimals() - 2);
+        if amount > p.left {
+            return Err(Error::NotEnoughLeft);
+        }
+
+        let t = &p.terms;
+        let mut public = Bytes::new(&e);
+        for number in [lunch.cents, lunch.day as u64, t.meal, t.grocery] {
+            put(&mut public, number);
+        }
+        public.extend_from_array(&Self::scope(e.clone(), pot).to_array());
+        public.extend_from_array(&t.adviser_key.to_array());
+        public.extend_from_array(&lunch.till_root.to_array());
+        public.extend_from_array(&lunch.used.to_array());
+        public.extend_from_array(&lunch.sender.to_array());
+        public.extend_from_array(&lunch.copy.to_array());
+        for value in [&lunch.card_root, &lunch.spent, &lunch.card, &lunch.day_code] {
+            public.extend_from_array(&value.to_array());
+        }
+        verified(&e, Key::LunchVerifier, &public, &proof)?;
+
+        store.set(&used(p.company.clone()), &());
+        store.set(&day, &());
+        store.set(&spent, &(lunch.cents as i64));
+        let mut hasher = tree::Hasher::new(&e);
+        let card = U256::from_be_bytes(&e, &lunch.card.clone().into());
+        let place = |i| Key::Card(pot, i);
+        append(&e, &mut hasher, Key::Cards(pot), card, place, |r| Key::CardRoot(pot, r))?;
+        p.left -= amount;
+        p.owed += amount;
+        store.set(&Key::Pot(pot), &p);
+        let number: u32 = store.get(&Key::Claims(pot)).unwrap_or(0);
+        store.set(&Key::Claims(pot), &(number + 1));
+        let Lunch { day, used, sender, copy, .. } = lunch;
+        store.set(&Key::Claim(pot, number), &Claim { day, amount, used, sender, copy });
+        Claimed { pot, number, amount }.publish(&e);
+        Ok(number)
+    }
+
+    /// Cashes money off a card to `to`, or tells the year's total (`cents` 0, `owner` and `total` shown). Anyone may
+    /// send it: the proof fixes who is paid. Works after the pot has closed, because the money is the worker's.
+    pub fn spend(e: Env, pot: u32, to: Address, change: Change, proof: Bytes) -> Result<(), Error> {
+        let store = e.storage().persistent();
+        let mut p = load(&e, pot)?;
+        if !store.has(&Key::CardRoot(pot, change.card_root.clone())) {
+            return Err(Error::UnknownCard);
+        }
+        if !(canonical(&change.spent) && canonical(&change.card) && canonical(&change.owner)) {
+            return Err(Error::BadNumber);
+        }
+        let spent = Key::Spent(pot, change.spent.clone());
+        if store.has(&spent) {
+            return Err(Error::CardSpent);
+        }
+        let amount = change.cents as i128 * 10i128.pow(token(&e).decimals() - 2);
+        if amount > p.owed {
+            return Err(Error::NotEnoughLeft);
+        }
+
+        let mut public = Bytes::new(&e);
+        put(&mut public, change.cents);
+        public.extend_from_array(&Self::payee(e.clone(), pot, to.clone()).to_array());
+        public.extend_from_array(&Self::scope(e.clone(), pot).to_array());
+        for value in [&change.card_root, &change.spent, &change.card, &change.owner] {
+            public.extend_from_array(&value.to_array());
+        }
+        put(&mut public, change.total);
+        verified(&e, Key::CardVerifier, &public, &proof)?;
+
+        store.set(&spent, &-(change.cents as i64));
+        let mut hasher = tree::Hasher::new(&e);
+        let card = U256::from_be_bytes(&e, &change.card.clone().into());
+        let place = |i| Key::Card(pot, i);
+        append(&e, &mut hasher, Key::Cards(pot), card, place, |r| Key::CardRoot(pot, r))?;
+        if change.owner.to_array() != [0; 32] {
+            store.set(&Key::Report(pot, change.owner), &change.total);
+        }
+        if amount > 0 {
+            p.owed -= amount;
+            store.set(&Key::Pot(pot), &p);
+            pay(&e, &to, amount);
+        }
+        Ok(())
+    }
+
     // ---- reading ----
 
     pub fn pot(e: Env, pot: u32) -> Result<Pot, Error> {
@@ -389,13 +511,12 @@ impl TillSeal {
     pub fn claims(e: Env, pot: u32) -> u32 {
         e.storage().persistent().get(&Key::Claims(pot)).unwrap_or(0)
     }
-    pub fn claimed(e: Env, pot: u32, number: u32) -> Result<Claim, Error> {
-        load(&e, pot)?;
-        e.storage().persistent().get(&Key::Claim(pot, number)).ok_or(Error::NothingWaiting)
+    pub fn claimed(e: Env, pot: u32, number: u32) -> Claim {
+        e.storage().persistent().get(&Key::Claim(pot, number)).unwrap()
     }
-    /// What this person may still claim from this pot; nothing if they never joined.
-    pub fn share(e: Env, pot: u32, who: Address) -> i128 {
-        e.storage().persistent().get(&Key::Share(pot, who)).unwrap_or(0)
+    /// This year's total in cents that a card's owner has told, if they have.
+    pub fn report(e: Env, pot: u32, owner: BytesN<32>) -> Option<u64> {
+        e.storage().persistent().get(&Key::Report(pot, owner))
     }
 }
 

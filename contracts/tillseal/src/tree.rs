@@ -1,8 +1,8 @@
-//! The till list as a Merkle tree, hashed exactly as `circuit/` does it.
+//! The till list and each pot's card list as Merkle trees, hashed exactly as the circuits do it.
 use soroban_poseidon::Poseidon2Sponge;
 use soroban_sdk::{contracttype, crypto::BnScalar, vec, Env, Vec, U256};
 
-/// Room for about a million tills.
+/// Room for about a million leaves.
 pub const DEPTH: u32 = 20;
 
 /// Building the sponge loads every round constant, so it is built once and reused.
@@ -20,14 +20,15 @@ impl Hasher {
         self.sponge.compute_hash(&vec![&self.e, a.clone(), b.clone()])
     }
 
-    /// A till: its public key (0x04, x, y), its certificate's serial number and the issuer's code.
-    pub fn leaf(&mut self, key: &[u8; 65], serial: &[u8; 20], issuer: u32) -> U256 {
+    /// A till: its public key (0x04, x, y), its certificate's serial number, the issuer's code and what it sells
+    /// (1 meals, 2 groceries).
+    pub fn leaf(&mut self, key: &[u8; 65], serial: &[u8; 20], issuer: u32, kind: u32) -> U256 {
         let half = |from: usize| U256::from_u128(&self.e, u128::from_be_bytes(core::array::from_fn(|i| key[from + i])));
         let (x_hi, x_lo, y_hi, y_lo) = (half(1), half(17), half(33), half(49));
         let mut wide = [0; 32];
         wide[12..].copy_from_slice(serial);
         let serial = U256::from_be_bytes(&self.e, &soroban_sdk::Bytes::from_array(&self.e, &wide));
-        let issuer = U256::from_u32(&self.e, issuer);
+        let issuer = U256::from_u128(&self.e, issuer as u128 + ((kind as u128) << 32));
         let (x, y) = (self.pair(&x_hi, &x_lo), self.pair(&y_hi, &y_lo));
         let (key, name) = (self.pair(&x, &y), self.pair(&serial, &issuer));
         self.pair(&key, &name)
