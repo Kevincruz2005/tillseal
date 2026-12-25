@@ -46,10 +46,14 @@ onPress($("#open"), $("#open-out"), async (box) => {
   const sections = await Promise.all([...cards].map(async ([number, lunches]) => {
     const told = await chain.read(id, "report", { pot, owner: Uint8Array.from(number.match(/../g), (h) => parseInt(h, 16)) });
     const sum = lunches.reduce((total, l) => total + l.claim.amount, 0n);
+    const columns = ["Day", "Paid", "Bill", "Till", "Receipt", "Time"];
     return el("div", { className: "card" },
       el("p", {}, "Card number ", el("code", {}, number)),
-      el("ul", {}, ...lunches.map(({ claim, receipt: r }) =>
-        el("li", {}, `${day(claim.day)}: ${money(claim.amount)} of a ${cents(r.cents)} bill, till ${r.till}, receipt ${r.number}, ${r.time.slice(11)}`))),
+      el("div", { className: "scroll", tabIndex: 0, role: "region", ariaLabel: `Lunches of card ${number.slice(0, 6)}` },
+        el("table", { className: "receipts" },
+          el("thead", {}, el("tr", {}, ...columns.map((name) => el("th", { scope: "col" }, name)))),
+          el("tbody", {}, ...lunches.map(({ claim, receipt: r }) =>
+            el("tr", {}, ...[day(claim.day), money(claim.amount), cents(r.cents), r.till, r.number, r.time.slice(11, 16)].map((v) => el("td", {}, v))))))),
       el("p", {}, el("strong", {}, `Total: ${money(sum)}.`), told ? ` The worker told payroll ${toldText(told, closes)}.` : " The worker has sent no total yet."),
     );
   }));
