@@ -78,7 +78,7 @@ practice a test-money faucet and a contract that makes several calls in one tran
 | | Contract |
 | --- | --- |
 | Practice copy (practice tills only) | `CATEPBTMTPYINFOLGQS75LD2LBX3RCLQLD7BOHMXBIWMHFDRLUUPP7XR` |
-| Official copy (A-Trust and PrimeSign only) | `CCXPDHOJXBGOUBXMMUCQSZDCKCHRH7WNW6JQCE2BABL6ELS7IRSHNGUC` |
+| Official copy (A-Trust and PrimeSign only) | `CD2OILQPDODAH4YTWPXHW2TPDSEDSH2UTKP46VXM6W4DSU3KXHCS34LC` |
 | Checker for lunch proofs | `CCIZKGKZVR3VI5VFDTAKW6VAYQ5W2KUVGNVYPIYGZ44A4MLURCQD6WWG` |
 | Checker for card proofs | `CDCCYTQGGGZTPJDCNCUKR7TRYCKRVDVJMACVJNUC7JR4UDU5LIMXMNB4` |
 | Test euro (TEUR) | `CA2YXVZZFPMUZHWZ2LYUVI3DSLVOLVISWOP2ALTPM6Y7YW42TKAN6YEZ` |
@@ -88,9 +88,9 @@ The only powers left are the operator's, to list more food tills, and the faucet
 [`evidence.json`](evidence.json) links the transactions of one full run: two lunches, a cash-out, a report and five
 refusals by the contract.
 
-Two genuine receipts from 2018, published by a third party for testing, were also checked: the official copy accepts
-their till certificates, and a lunch proof made from each passes the deployed checker. Both were simulated only, and
-neither receipt is in this project.
+Three genuine receipts that others had put online, two from 2018 and one from November 2026, were also checked: the
+official copy accepts their till certificates, and a lunch proof made from each passes the deployed checker. All of this
+was simulated only. The newest one is not from a food shop, and none of the receipts is in this project.
 
 ## Measured
 
@@ -130,7 +130,8 @@ code and find the claim. The network server a browser talks to sees which entrie
 - On testnet each lunch is sent by a new account. A real deployment needs a relayer that does not link them.
 - The app does not fetch a till's certificate, and the official copy starts with no tills listed
   (`scripts/list-till.mjs`).
-- The third Austrian issuer, Globaltrust, is not included.
+- Tills certified under PrimeSign's newest key, "RKSV CA 2026", are refused: it is an elliptic curve key (P-384), and the
+  contract checks RSA only. The third Austrian issuer, Globaltrust, is not included.
 - A worker's card lives in one browser and one backup code. Lose both and the money on it is gone.
 - The circuits are not audited. The proof checker is [Nethermind's
   `ultrahonk_soroban_verifier`](https://crates.io/crates/ultrahonk_soroban_verifier) 0.2.0-beta.1; its published audit
@@ -140,8 +141,9 @@ code and find the claim. The network server a browser talks to sees which entrie
 ## Not done
 
 On one Android phone (Redmi Note 12 5G, Chrome) the first page and scanning a practice receipt's QR code off a laptop
-screen work; it has not been timed there since the page was made faster. Not tried: iPhone, Safari, Firefox,
-scanning a printed receipt, and passkeys on a real fingerprint sensor (only a simulated one).
+screen work; timed once there, the live page took 12 seconds to get ready and 27 to get lunch money, 17 of them for the
+proof. Not tried: iPhone, Safari, Firefox, scanning a printed receipt, and passkeys on a real fingerprint sensor (only a
+simulated one).
 
 ## Develop
 
