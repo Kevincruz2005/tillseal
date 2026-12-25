@@ -1,0 +1,115 @@
+# Bonafide
+
+A company locks trip money. Anna scans an Austrian receipt, her phone proves privately that it is real, and she is
+paid in seconds. AI can fake a photo of a receipt, but not the signature from the shop's till.
+
+Austrian tills must sign every receipt (the RKSV law) and print the signature as a QR code. Bonafide checks that
+signature inside a zero-knowledge proof, so a Stellar contract can pay without the receipt ever being published.
+
+It is for companies that pay back travel costs for trips in Austria. It runs on Stellar's **test network** with
+**test money** (TEUR, worth nothing). No company has asked for it yet.
+
+## Try it
+
+Needs Node 22.12 or newer. From a fresh copy, one command:
+
+```sh
+npm run demo
+```
+
+Open the address it prints. The first page, "Try to break it", needs no wallet or sign-up: it makes two throwaway
+companies and a traveller for you (about 40 seconds), then:
+
+| Button | What happens |
+| --- | --- |
+| Get paid | A practice till rings up €20, your computer makes the proof, the pot pays |
+| Change €20 to €200 | The contract refuses: the proof does not fit |
+| Claim again at the second company | Refused: the receipt was already used |
+| Use an old receipt | Refused: only today and the two days before count |
+| Read the public record | What a stranger can and cannot learn from the payment |
+
+Refusals are real transactions you can open on stellar.expert. "Use the app as a company" leads to the full app: create
+a trip, send each person their link; they sign in with a passkey, scan or paste a receipt, claim, and send the money on.
+
+## How it works
+
+1. **Till list.** Anyone may add a till by handing the contract its certificate. The contract checks the issuer's
+   RSA-4096 signature on it. Nobody can remove one.
+2. **Trip.** The company locks money and sets the dates, a limit per receipt and per person, and whose paid receipts it
+   also refuses (two companies that name each other both refuse the other's).
+3. **Claim.** The traveller's own device proves: a listed till signed this receipt, for this amount, inside these
+   dates, for this person, and here is its one-time code. The contract builds the 18 public values itself and checks the
+   proof.
+4. **Company copy.** The proof also shows that an encrypted copy of the receipt, stored with the claim, is the same
+   receipt. Only the company can open it.
+5. **Over the limit.** The money is set aside until the company says yes or no. No answer in 7 days: anyone can return
+   it to the pot, and the receipt is free again.
+
+Code: `circuit/` (Noir), `contracts/` (Soroban: the contract, the proof checker, a test-money faucet), `web/` (the
+pages and on-device proving, UltraHonk from Barretenberg 6.1.0).
+
+## On Stellar testnet
+
+| | Contract |
+| --- | --- |
+| Practice copy (practice tills only) | `CCFJDN7OX4PWDLFMJ3PETH24RHH22OFCG62WXRJNE43NZHQE645SMCRE` |
+| Official copy (A-Trust and PrimeSign only) | `CAD63OE5S2TEHBNJYQCQ3P4AP7QRTG5EZQ6UIANZP3S7I73JFVIAVFSU` |
+| Proof checker | `CAAWX2LUV7IMRVUOTIA6MVKVFG2CSK3LPMXINUZG7Q4D6LSBGKIMANYK` |
+| Test euro (TEUR) | `CAMHL7F2U6DHHXO6KBDAWRMDZH4MVIURJLGHPBG5KRBXJIK7AAI6JABZ` |
+
+The other addresses are in `web/config.json`. No contract has an admin or can be upgraded. [`evidence.json`](evidence.json)
+links the transactions of one full run: payments, an approval, a refusal by the company and four refusals by the contract.
+
+Two genuine receipts from 2018, published by a third party for testing, were also checked: the official copy accepts
+their till certificates, and a proof made from each passes the deployed checker. Both were simulated only, and neither
+receipt is in this project.
+
+## Measured
+
+| | |
+| --- | --- |
+| Making the proof, Chrome on a laptop | 2 to 3 seconds |
+| Making the proof, mid-range Android phone (proof alone, outside the app) | 5 to 6 seconds |
+| A claim, sent to confirmed | 3 to 13 seconds |
+| A claim on chain | 113 million of 400 million instructions |
+| The first page: setup, then "Get paid" | 36 to 42 seconds, then 15 |
+
+## What anyone sees
+
+**Public:** the amount, the wallet paid, the trip, the time of the claim, the three days the purchase may fall in, a
+one-time code and the encrypted copy.
+
+**Hidden**, as long as many tills are listed: which shop, the exact time, the receipt number. The date can roughly be
+guessed. The company reads the whole receipt, and a shop that holds one can work out its code and find the payment.
+
+## Limits
+
+- Austria only, and only receipts with a signed QR code. Not every seller issues them.
+- A till cannot be forged without its key, but a dishonest shop can sign a sale that never happened.
+- The proof cannot show who paid at the till.
+- A till must be listed before its receipt can be claimed. The official copy starts with none, so its first claims would
+  be easy to link to their shops. Listing a till just before claiming can also give the shop away by timing.
+- The third Austrian issuer, Globaltrust, is not included.
+- No recovery: a passkey wallet and a company's keys live in one browser. Lose it and they are gone.
+- The proof checker is [Nethermind's `ultrahonk_soroban_verifier`](https://crates.io/crates/ultrahonk_soroban_verifier)
+  0.2.0-beta.1. It is a beta; the published audit covers an older version.
+- Storage on the test network was extended to about half a year from 25 December 2026, and the network can be reset.
+
+## Not done
+
+No hosted website. The app has not been tried on a phone or an iPhone, camera scanning has not been tried on a printed
+receipt, and passkeys were tried with a simulated fingerprint sensor.
+
+## Develop
+
+```sh
+npm test                     # pages and prover (BB=/path/to/bb also runs the native proof check)
+cargo test                   # contracts
+node scripts/replay.mjs      # the whole story on testnet, writes evidence.json
+node scripts/deploy.mjs      # a fresh copy of everything, writes web/config.json (needs Rust and the Stellar CLI)
+scripts/circuit.sh           # rebuild the circuits (needs Noir 1.1.0 and Barretenberg 6.1.0)
+```
+
+## Licence
+
+MIT. Barretenberg, in `web/artifacts/`, is Aztec's under the Apache License 2.0.
