@@ -42,8 +42,6 @@ figcaption { margin-top: 1rem; font-weight: 700; }
 .refusals li { background: var(--card); border-radius: 12px; padding: 1.25rem; display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; font-weight: 500; }
 .refusals + p, .closing { text-align: center; }
 
-.limits ul { max-width: 40rem; margin: 0 auto; padding-left: 1.25rem; }
-.limits li { margin: 0.5rem 0; }
 
 @media (max-width: 46rem) {
   .landing section { margin-bottom: 4rem; }
@@ -67,7 +65,7 @@ figcaption { margin-top: 1rem; font-weight: 700; }
   .hero > .actions { animation: rise 0.7s var(--ease-out) 0.24s backwards; }
   .hero > .stage { animation: rise 0.8s var(--ease-out) 0.3s backwards; }
   @supports (animation-timeline: view()) {
-    .landing section:not(.hero) h2, .three li, .tile, .refusals li, .limits li, .closing p {
+    .landing section:not(.hero) h2, .three li, .tile, .refusals li, .closing p {
       animation: rise var(--ease) both; animation-timeline: view(); animation-range: entry 0% entry 220px; }
     .draw :not(.fill) { stroke-dasharray: 400; animation: draw var(--ease) both; animation-timeline: view(); animation-range: entry 20% cover 45%; }
     .refusals .stamp { animation: stamp var(--ease-out) both; animation-timeline: view(); animation-range: entry 60% cover 35%; }

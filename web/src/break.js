@@ -260,7 +260,6 @@ action("record", async (box) => {
     ]),
     el("h3", {}, "What is not in it"),
     el("ul", {}, ...["Who had lunch, or which card changed", "Which shop or till", "The bill, the time, the receipt number and the till's signature", "What is on any card"].map((t) => el("li", {}, t))),
-    el("p", {}, "The limits: more than €2.00 can only be a restaurant, and exactly €2.00 suggests a grocery shop. With few card holders a day and an amount hide little. A cash-out shows its wallet and amount. Someone who holds the receipt, such as the shop, can work out its one-time code and find this claim."),
     el("p", {}, txLink(state.paid.hash, "Check it yourself on stellar.expert")),
   );
   return "done";

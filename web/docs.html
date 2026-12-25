@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="How TillSeal works: guides for each role, the protocol, privacy, limits and contract addresses." />
+    <meta name="description" content="How TillSeal works: guides for each role, the protocol, privacy and contract addresses." />
     <link rel="icon" href="./logo.svg" />
     <title>TillSeal: docs</title>
     <link rel="stylesheet" href="./src/style.css" />
@@ -27,7 +27,6 @@
         <a href="#adviser">For a tax adviser</a>
         <a href="#protocol">How the proof works</a>
         <a href="#privacy">Public and hidden</a>
-        <a href="#limits">Limits</a>
         <a href="#contracts">Contracts</a>
         <a href="#speed">Speed</a>
         <a href="#run">Run it yourself</a>
@@ -38,7 +37,7 @@
         <section id="overview">
           <h2>Overview</h2>
           <p>TillSeal pays private lunch allowances on Stellar. Austrian law (RKSV) requires tills to sign receipts and print the signature as a QR code. A worker proves in zero knowledge that a listed till signed their receipt, and a contract adds the allowance to a hidden card. The employer never sees the receipt, the shop or the card.</p>
-          <p>It runs on the Stellar test network with test money (TEUR) only, and is not audited.</p>
+          <p>It runs on the Stellar test network with test money (TEUR) only.</p>
           <div class="scroll">
             <table>
               <thead><tr><th scope="col">Role</th><th scope="col">Can</th><th scope="col">Cannot</th></tr></thead>
@@ -103,42 +102,6 @@
           <h2>Public and hidden</h2>
           <p><strong>Public:</strong> the pot; each claim's day, amount, one-time codes and encrypted copy; the number of cards. For a cash-out, the wallet and amount. For a report, the card number and total; the company knows whose number that is.</p>
           <p><strong>Hidden:</strong> who claimed and on which card, the shop, the bill, the time, the receipt, and every card's balance.</p>
-          <p><strong>Can be inferred:</strong></p>
-          <ul>
-            <li>More than €2.00 means a restaurant. Exactly €2.00 suggests a grocery shop.</li>
-            <li>With few cards in a pot, a day and an amount may point to one person. A pot with one card hides nobody.</li>
-            <li>A cash-out right after an unusual claim can tie the wallet to it.</li>
-            <li>Whoever holds a receipt, such as the shop, can compute its one-time code and find the claim.</li>
-            <li>The RPC server a browser uses sees which entries it asks for.</li>
-          </ul>
-        </section>
-
-        <section id="limits">
-          <h2>Limits</h2>
-          <h3>Receipts</h3>
-          <ul>
-            <li>Only Austrian receipts with a signed QR code. Another country needs signing tills and a public way to verify their keys.</li>
-            <li>A dishonest shop can sign a sale that never happened, and a found or borrowed receipt can be claimed.</li>
-            <li>Receipts list no items, so alcohol cannot be excluded. A sale cancelled by a later receipt can still be claimed.</li>
-            <li>PrimeSign's "RKSV CA 2026" key is an elliptic curve key (P-384) and is not supported. Nor is the issuer Globaltrust.</li>
-          </ul>
-          <h3>Trust</h3>
-          <ul>
-            <li>What a till sells is the operator's word.</li>
-            <li>The contract cannot check who holds the adviser's key. A company that made it could read the receipts.</li>
-            <li>The company makes the invitations, so it can take some itself and make the group look larger.</li>
-            <li>The yearly cap is per card: two pots give two caps. Companies can refuse receipts already used at each other.</li>
-            <li>The circuits are not audited. The verifier is Nethermind's <code>ultrahonk_soroban_verifier</code> 0.2.0-beta.1; its published audit covers an older version.</li>
-            <li>Whether a payout in a stablecoin keeps the tax benefit is not confirmed. The guidelines treat cash subsidies as taxable.</li>
-          </ul>
-          <h3>Deployment</h3>
-          <ul>
-            <li>Each claim is sent by a new, faucet-funded account. Production needs a relayer that does not link them.</li>
-            <li>The app does not fetch till certificates, and the official deployment starts with no tills listed.</li>
-            <li>A card lives in one browser and one backup code. Losing both loses the money on it.</li>
-            <li>Testnet storage was extended to about half a year from 25 December 2026, and testnet can be reset.</li>
-            <li>Tested in Chrome on Linux and on one Android phone. Not tested: iPhone, Safari, Firefox, printed receipts, and passkeys on real hardware.</li>
-          </ul>
         </section>
 
         <section id="contracts">

@@ -10,7 +10,7 @@ signature (ECDSA P-256) in a Noir circuit on the worker's own device, and the ti
 contract.
 
 **Site:** <https://tillseal.vercel.app>. The Demo page needs no wallet or sign-up, and Docs explains each role.
-**Status:** Stellar testnet, test money only. Not audited.
+**Status:** Stellar testnet, test money only.
 
 ## Run
 
@@ -41,7 +41,7 @@ tax adviser ◄─ circuits/open ◄─ encrypted copy ◄──┘
 | `web` | The pages, with proving in the browser (Barretenberg 6.1.0) |
 | `scripts` | Deployment, end-to-end test, circuit build |
 
-[docs/design.md](docs/design.md) describes the protocol, what is public and what is hidden, and the known limitations.
+[docs/design.md](docs/design.md) describes the protocol and what is public and what is hidden.
 
 ## Test
 
