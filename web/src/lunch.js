@@ -1,6 +1,7 @@
 // The worker: take up a link, turn receipts into lunch money, cash out, tell payroll the total.
 import jsQR from "jsqr";
 import * as chain from "./chain.js";
+import { lunchCard, picture, receiptPaper } from "./pictures.js";
 import { base64Bytes, parseReceipt, practiceReceipt, practiceTill, practiceTills } from "./receipt.js";
 import { $, day, el, hex, money, onPress, ready, showError, toCents, txLink, when } from "./ui.js";
 
@@ -42,7 +43,7 @@ async function show() {
   [info, state] = [found, now];
   joined = cards.some((c) => hex(c) === hex(state.card));
   const t = info.terms;
-  $("#card-section").hidden = false;
+  for (const section of ["#card-section", "#about-section", "#backup-section"]) $(section).hidden = false;
   $("#backup").value = worker;
   $("#pot").replaceChildren(
     el("p", {}, `${day(t.first)} to ${day(t.last)}: up to ${cents(t.meal)} a day at a restaurant, ${cents(t.grocery)} at a grocery shop, on ${WEEK.filter((_, i) => (t.weekdays >> i) & 1).join(", ")}. Lunches are taken until ${when(info.closes)}.`),
@@ -51,7 +52,7 @@ async function show() {
   );
   $("#join").hidden = joined || !invite;
   $("#balance").replaceChildren(joined
-    ? el("p", { className: "good" }, `On your card: ${cents(state.balance)}. Lunch money this year: ${cents(state.total)}.`)
+    ? lunchCard("On your card", state.balance, state.balance, `Lunch money this year: ${cents(state.total)}`)
     : el("p", { className: "muted" }, invite ? "You have no card here yet." : "No card here. Open your company's link, or restore your backup code."));
   for (const section of ["#receipt", "#cash-section", "#report-section"]) $(section).hidden = !joined;
   $("#practice").hidden = kind !== "practice" || !practiceTills.length;
@@ -89,6 +90,11 @@ function setReceipt(qr) {
 }
 /** Another receipt may be from another till, so an uploaded certificate goes too. */
 function changed() {
+  let receipt;
+  try {
+    receipt = parseReceipt($("#qr").value.trim());
+  } catch {} // half-typed text shows nothing; pressing the button says what is wrong
+  $("#summary").replaceChildren(receipt ? receiptPaper(receipt) : "");
   $("#certificate").value = "";
   $("#certificate-label").hidden = true;
   $("#claim-out").replaceChildren();
@@ -100,7 +106,7 @@ function stopCamera() {
   camera?.getTracks().forEach((track) => track.stop());
   camera = undefined;
   $("#video").hidden = true;
-  $("#scan").textContent = "Scan with the camera";
+  $("#scan").textContent = "Scan receipt";
 }
 
 $("#scan").addEventListener("click", async () => {
@@ -183,7 +189,13 @@ onPress($("#claim"), $("#claim-out"), async (box) => {
   box.append(el("p", {}, "Sending it from a brand-new account…"));
   const { hash } = await chain.invoke(id, "claim", args, by);
   box.replaceChildren(el("p", { className: "good" }, `${cents(args.lunch.cents)} added to your card. `, txLink(hash)));
+  const before = state.balance;
   await show();
+  // The receipt tucks in behind the card, which counts up to what is on it now.
+  $("#summary").replaceChildren();
+  const landed = picture(receiptPaper(receipt), lunchCard("Your card", state.balance, before));
+  landed.classList.add("tuck");
+  box.prepend(landed);
 }, cardButtons);
 
 // ---- cash out, and the year's total ----

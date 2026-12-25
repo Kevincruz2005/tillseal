@@ -21,37 +21,35 @@
       <p class="card test">Stellar <strong>test network</strong> and <strong>test money</strong> (TEUR) worth nothing. <span id="kind"></span></p>
       <div id="page-error" role="alert"></div>
 
-      <section class="card" aria-labelledby="h-card" id="card-section" hidden>
-        <h2 id="h-card">Your card</h2>
-        <div id="pot"></div>
-        <p class="muted">Your company's tax adviser can read every receipt you claim, and that it was yours. The app cannot check that the company does not hold the adviser's key itself.</p>
-        <button type="button" id="join" hidden>Get my card</button>
-        <div id="join-out" aria-live="polite"></div>
+      <section aria-labelledby="h-card" id="card-section" hidden>
+        <h2 id="h-card" class="sr-only">Your card</h2>
         <div id="balance" aria-live="polite"></div>
+        <button type="button" id="join" hidden>Get my card</button>
         <button type="button" class="plain" id="refresh">Refresh</button>
-        <details>
-          <summary>Backup code</summary>
-          <p>Your card exists only in this browser. Lose this code and this browser's data, and the money on it is gone. Never give it to anyone.</p>
-          <label>Your backup code <input id="backup" readonly /></label>
-          <label>Restore a card from a backup code <input id="restore" autocomplete="off" spellcheck="false" /></label>
-          <button type="button" class="plain" id="use-backup">Use this code</button>
-          <div id="backup-out" aria-live="polite"></div>
-        </details>
+        <div id="join-out" aria-live="polite"></div>
+        <p class="muted">This card lives only in this browser. Save its backup code, at the bottom of this page, or clearing the browser loses the money.</p>
       </section>
 
       <section class="card" aria-labelledby="h-receipt" id="receipt" hidden>
         <h2 id="h-receipt">Today's lunch</h2>
-        <button type="button" class="plain" id="scan">Scan with the camera</button>
+        <button type="button" class="big" id="scan">Scan receipt</button>
         <video id="video" playsinline muted hidden></video>
-        <label>Or paste the text of the receipt's QR code <textarea id="qr" spellcheck="false" placeholder="_R1-AT…"></textarea></label>
-        <div id="practice" hidden>
-          <label>No receipt at hand? Bill in euro <input id="amount" inputmode="decimal" value="12.50" /></label>
-          <label>Bought at <select id="shop"><option value="1">a restaurant</option><option value="2">a supermarket</option></select></label>
+        <div id="practice" class="practice" hidden>
+          <p><strong>No receipt at hand?</strong> Make a practice one.</p>
+          <div class="pair">
+            <label>Bill in euro <input id="amount" inputmode="decimal" value="12.50" /></label>
+            <label>Bought at <select id="shop"><option value="1">a restaurant</option><option value="2">a supermarket</option></select></label>
+          </div>
           <button type="button" class="plain" id="ring">Make a practice receipt</button>
         </div>
+        <div id="summary" class="summary" aria-live="polite"></div>
+        <details>
+          <summary>Paste the text of the receipt's QR code instead</summary>
+          <label>Receipt text <textarea id="qr" spellcheck="false" placeholder="_R1-AT…"></textarea></label>
+        </details>
         <label id="certificate-label" hidden>This till is not a practice till. Upload its certificate (.cer, .crt, .der or .pem)
           <input type="file" id="certificate" accept=".cer,.crt,.der,.pem" /></label>
-        <button type="button" id="claim">Get lunch money</button>
+        <button type="button" class="big" id="claim">Get lunch money</button>
         <div id="claim-out" aria-live="polite"></div>
       </section>
 
@@ -81,6 +79,23 @@
         <label>Amount, TEUR <input id="send-amount" inputmode="decimal" /></label>
         <button type="button" id="send">Send</button>
         <div id="send-out" aria-live="polite"></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-about" id="about-section" hidden>
+        <h2 id="h-about">About this pot</h2>
+        <div id="pot"></div>
+        <p class="muted">Your company's tax adviser can read every receipt you claim, and that it was yours. The app cannot check that the company does not hold the adviser's key itself.</p>
+      </section>
+
+      <section class="card" id="backup-section" hidden>
+        <details>
+          <summary>Backup code</summary>
+          <p>Your card exists only in this browser. Lose this code and this browser's data, and the money on it is gone. Never give it to anyone.</p>
+          <label>Your backup code <input id="backup" readonly /></label>
+          <label>Restore a card from a backup code <input id="restore" autocomplete="off" spellcheck="false" /></label>
+          <button type="button" class="plain" id="use-backup">Use this code</button>
+          <div id="backup-out" aria-live="polite"></div>
+        </details>
       </section>
     </main>
     <script type="module" src="./src/lunch.js"></script>
