@@ -19,7 +19,7 @@ npm run demo
 ```
 
 Then open the address it prints. The first page, "Try to break it", needs no wallet or sign-up: it makes two throwaway
-companies and a traveller for you (about 40 seconds), then:
+companies and a traveller for you (35 to 45 seconds), then:
 
 | Button | What happens |
 | --- | --- |
@@ -58,7 +58,8 @@ pages and on-device proving, UltraHonk from Barretenberg 6.1.0).
 | Proof checker | `CDZR7NE4QFEESAH2KF5UOQX466JTJZV6JG4QAZ32BEKCV6J7XPI2CCG3` |
 | Test euro (TEUR) | `CAJRV4MLQSNUQLYUDJL53EEKZYU2HCSXHVGONPTA3MDCM4W3OBKDL5OI` |
 
-The other addresses are in `web/config.json`. No contract has an admin or can be upgraded. [`evidence.json`](evidence.json)
+The other addresses are in `web/config.json`. The two copies of Bonafide and the proof checker have no admin and cannot be upgraded. The test euro's only admin is
+the faucet, which can do nothing but make more of it. [`evidence.json`](evidence.json)
 links the transactions of one full run: payments, an approval, a refusal by the company and four refusals by the contract.
 
 Two genuine receipts from 2018, published by a third party for testing, were also checked: the official copy accepts
@@ -69,11 +70,12 @@ receipt is in this project.
 
 | | |
 | --- | --- |
-| Making the proof, Chrome on a laptop | 2 to 3 seconds |
-| Making the proof, mid-range Android phone (proof alone, outside the app) | 5 to 6 seconds |
+| The proof alone, Chrome on a laptop | 2 to 3 seconds |
+| The app's "Make the proof" button, network reads included | 3 to 5 seconds |
+| The proof alone, mid-range Android phone (outside the app) | 5 to 6 seconds |
 | A claim, sent to confirmed | 3 to 13 seconds |
-| A claim on chain | 113 million of 400 million instructions |
-| The first page: setup, then "Get paid" | 36 to 42 seconds, then 15 |
+| A claim on chain | about 113 million of 400 million instructions |
+| The first page: setup, then "Get paid" | 35 to 45 seconds, then 15 to 20 |
 
 ## What anyone sees
 
@@ -88,6 +90,8 @@ made. The ledger shows how many that was. The date can roughly be guessed. The c
 - Austria only, and only receipts with a signed QR code. Not every seller issues them.
 - A till cannot be forged without its key, but a dishonest shop can sign a sale that never happened.
 - The proof cannot show who paid at the till.
+- The app does not fetch a till's certificate. Before the first claim from a till that is not listed, someone has to get
+  its certificate and upload it.
 - A shop is hidden only among the tills listed before the claim's proof. The official copy starts with none: its first
   claims would name their shops until many tills are listed. Listing a till just before claiming narrows it further.
 - The company's copy includes the till's signature, so a company that read a receipt could claim it itself somewhere
