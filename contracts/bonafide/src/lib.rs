@@ -3,9 +3,8 @@
 //! A company locks money for a trip. A traveller proves in zero knowledge that a listed till sealed a receipt for
 //! that amount inside the trip, and is paid. The contract never sees the receipt.
 use soroban_sdk::{
-    crypto::bn254::Fr,
-    contract, contractclient, contractevent, contractimpl, contracttype, token, xdr::ToXdr, Address, Bytes, BytesN,
-    Env, Vec, U256,
+    contract, contractclient, contractevent, contractimpl, contracttype, crypto::bn254::Bn254Fr, token, xdr::ToXdr,
+    Address, Bytes, BytesN, Env, Vec, U256,
 };
 
 mod cert;
@@ -112,9 +111,9 @@ fn canonical<const N: usize>(numbers: &BytesN<N>) -> bool {
 /// zeros, would let anyone open the copy.
 fn on_curve(e: &Env, key: &BytesN<64>) -> bool {
     let key = key.to_array();
-    let number = |half: &[u8]| Fr::from_u256(U256::from_be_bytes(e, &Bytes::from_slice(e, half)));
+    let number = |half: &[u8]| Bn254Fr::from_u256(U256::from_be_bytes(e, &Bytes::from_slice(e, half)));
     let (x, y) = (number(&key[..32]), number(&key[32..]));
-    y.clone() * y == x.clone() * x.clone() * x - Fr::from_u256(U256::from_u32(e, 17))
+    y.clone() * y == x.clone() * x.clone() * x - Bn254Fr::from_u256(U256::from_u32(e, 17))
 }
 
 /// BadTerms unless the pot makes sense. Returns the last day of the trip.
