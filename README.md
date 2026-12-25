@@ -8,9 +8,9 @@ worker's hidden card. The receipt, the shop and the card are never published. AI
 the signature from the shop's till.
 
 It is for employers in Austria that give lunch money: up to €8 a day at restaurants and €2 at grocery shops is free of
-income tax ([LStR 2002, Rz 93–96](https://findok.bmf.gv.at/findok/volltext?dokumentId=d740b08f-cf0e-44e6-bc5a-a512ce488721&segmentId=0465e415-0bc3-42e6-958b-393183d55aed&indexName=findok-bmf)),
-today mostly handled with voucher apps that see where every employee eats. Whether a payout in a stablecoin counts is
-**not confirmed**. It runs on Stellar's **test network** with **test money** (TEUR, worth nothing). No company has asked
+income tax ([LStR 2002, Rz 93–96](https://findok.bmf.gv.at/findok/volltext?dokumentId=d740b08f-cf0e-44e6-bc5a-a512ce488721&segmentId=0465e415-0bc3-42e6-958b-393183d55aed&indexName=findok-bmf)).
+Whether a payout in a stablecoin counts is **not confirmed**, and the same guidance treats subsidies in cash as
+taxable, which is the risk with cashing out. It runs on Stellar's **test network** with **test money** (TEUR, worth nothing). No company has asked
 for it yet.
 
 ## How to run
@@ -58,7 +58,8 @@ account, and tells payroll the year's total; the adviser reads the receipts.
 5. **Adviser copy.** The proof shows that an encrypted copy, stored with the claim, holds this receipt and this card's
    number. Only the adviser's key opens it.
 6. **Cash out or report.** A second, small proof takes money off the card without saying which card, or tells the card
-   number and year's total for the payroll slip (L16).
+   number and year's total for the payroll slip (L16). The total is stored with its time: only one told after the pot
+   closed is sure to be final.
 
 The company cannot take back money that is on a card. After the pot closes it gets back only what reached no card.
 
@@ -69,11 +70,11 @@ faucet), `web/` (the pages and on-device proving, UltraHonk from Barretenberg 6.
 
 | | Contract |
 | --- | --- |
-| Practice copy (practice tills only) | `CCIT4ANO5V5ZURH5326KOQKO53ZPI7JO3CAWUQXCBOOJPKEMUMXTUPYN` |
-| Official copy (A-Trust and PrimeSign only) | `CACGNOPFXUZZE4ZG5XH74HFAVBDRWJEPR4FWM25GCY7Y7H3C7VDGKHFA` |
-| Checker for lunch proofs | `CBNOXEFZQ6HJGKH5TWGMIR6GPNAQRRMMMOTH7QH3YHHVT4B2LIZGTGZY` |
-| Checker for card proofs | `CDGZSFE24PTHLF2JWR4F2FVIG5FSCRMDO4GSPHPAFYA2QZNDGHG4FKEI` |
-| Test euro (TEUR) | `CDLYVJ5AII6GV5DIT2RDVTEQZOQ42SAUAYJ7QLA7BQWWWFAW7V3BRTB4` |
+| Practice copy (practice tills only) | `CATEPBTMTPYINFOLGQS75LD2LBX3RCLQLD7BOHMXBIWMHFDRLUUPP7XR` |
+| Official copy (A-Trust and PrimeSign only) | `CCXPDHOJXBGOUBXMMUCQSZDCKCHRH7WNW6JQCE2BABL6ELS7IRSHNGUC` |
+| Checker for lunch proofs | `CCIZKGKZVR3VI5VFDTAKW6VAYQ5W2KUVGNVYPIYGZ44A4MLURCQD6WWG` |
+| Checker for card proofs | `CDCCYTQGGGZTPJDCNCUKR7TRYCKRVDVJMACVJNUC7JR4UDU5LIMXMNB4` |
+| Test euro (TEUR) | `CA2YXVZZFPMUZHWZ2LYUVI3DSLVOLVISWOP2ALTPM6Y7YW42TKAN6YEZ` |
 
 The other addresses are in `web/config.json`. No contract can be upgraded, and nobody can move a pot's money by hand.
 The only powers left are the operator's, to list more food tills, and the faucet's, to make more test money.
@@ -115,6 +116,7 @@ code and find the claim. The network server a browser talks to sees which entrie
 - A receipt lists no items, so alcohol and the like cannot be excluded.
 - What a till sells is one operator's word, per till.
 - The contract cannot check who holds the adviser's key. A company that made it could read the receipts.
+- The company makes the links, so it can take some up itself and make the crowd look bigger than it is.
 - The yearly cap is per card: two employers, or two pots, give two caps. Companies can refuse each other's receipts.
 - A sale undone later by a separate cancellation receipt can still be claimed with the first receipt.
 - On testnet each lunch is sent by a new account. A real deployment needs a relayer that does not link them.
