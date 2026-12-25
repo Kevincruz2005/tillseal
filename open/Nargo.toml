@@ -1,0 +1,6 @@
+[package]
+name = "open"
+type = "bin"
+authors = [""]
+
+[dependencies]

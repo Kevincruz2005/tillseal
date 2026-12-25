@@ -6,11 +6,8 @@ const PROOF: &[u8] = include_bytes!("../testdata/proof");
 fn check(public: &[u8], proof: &[u8]) -> bool {
     let e = Env::default();
     e.cost_estimate().budget().reset_unlimited();
-    let c = BonafideClient::new(&e, &e.register(Bonafide, ()));
-    c.check_proof(
-        &Bytes::from_slice(&e, public),
-        &Bytes::from_slice(&e, proof),
-    )
+    let c = VerifierClient::new(&e, &e.register(Verifier, ()));
+    c.verify(&Bytes::from_slice(&e, public), &Bytes::from_slice(&e, proof))
 }
 
 #[test]
@@ -19,11 +16,13 @@ fn accepts_the_honest_proof() {
 }
 
 #[test]
-fn refuses_another_total() {
-    let mut public = [0u8; PUBLIC.len()];
-    public.copy_from_slice(PUBLIC);
-    public[31] ^= 1;
-    assert!(!check(&public, PROOF));
+fn refuses_any_changed_public_value() {
+    for field in 0..PUBLIC.len() / 32 {
+        let mut public = [0u8; PUBLIC.len()];
+        public.copy_from_slice(PUBLIC);
+        public[32 * field + 31] ^= 1;
+        assert!(!check(&public, PROOF), "public value {field}");
+    }
 }
 
 #[test]
@@ -36,8 +35,5 @@ fn refuses_a_changed_proof() {
 
 #[test]
 fn refuses_the_kind_of_proof_that_would_leak_the_receipt() {
-    assert!(!check(
-        PUBLIC,
-        include_bytes!("../testdata/proof_not_hiding")
-    ));
+    assert!(!check(PUBLIC, include_bytes!("../testdata/proof_not_hiding")));
 }

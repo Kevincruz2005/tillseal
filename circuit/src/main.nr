@@ -1,19 +1,42 @@
-// Proves: "I hold a receipt sealed by a certified Austrian till, for this total, inside these dates."
-// Only the total, the dates, the claimer, the root of the till list and a one-time code become public.
+// Proves: "I hold a receipt sealed by a listed Austrian till, for this total, inside these dates."
+// Public: the total, the dates, the claimer, the till list's root, a one-time code and the receipt locked for the company.
+use std::embedded_curve_ops::{EmbeddedCurvePoint, EmbeddedCurveScalar, fixed_base_scalar_mul, multi_scalar_mul};
 use std::hash::{poseidon2_permutation, sha256_compression};
 
 global BODY: u32 = 168; // longest receipt text (without its signature) that fits four SHA-256 blocks
 global CHARS: u32 = 224; // the same text in base64url
 global MSG: u32 = 256;
 global DEPTH: u32 = 20; // room for about a million tills
+global COPY: u32 = 8; // the receipt text and its signature, 31 bytes a field
 global HEAD: [u8; 21] = "eyJhbGciOiJFUzI1NiJ9.".as_bytes();
 global URL: [u8; 64] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_".as_bytes();
 global IV: [u32; 8] = [
     0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
 ];
 
+/// The same two-input sponge as Stellar's poseidon2_hash, so the contract can build the tree.
 fn hash2(a: Field, b: Field) -> Field {
-    poseidon2_permutation([a, b, 0, 2])[0]
+    poseidon2_permutation([a, b, 0, 0x20000000000000000])[0]
+}
+
+/// Encrypts the receipt so that only the company's secret opens it.
+fn lock(body: [u8; BODY], signature: [u8; 64], company: [Field; 2], secret: Field) -> ([Field; 2], [Field; COPY]) {
+    assert(secret != 0);
+    let s = EmbeddedCurveScalar::from_field(secret);
+    let shared = multi_scalar_mul([EmbeddedCurvePoint { x: company[0], y: company[1] }], [s]);
+    let key = hash2(shared.x, shared.y);
+    let mut copy = [0; COPY];
+    for i in 0..COPY {
+        let mut v = 0;
+        for k in 0..31 {
+            let at = 31 * i + k;
+            let byte = if at < BODY { body[at] } else if at < BODY + 64 { signature[at - BODY] } else { 0 };
+            v = v * 256 + byte as Field;
+        }
+        copy[i] = v + hash2(key, i as Field);
+    }
+    let r = fixed_base_scalar_mul(s);
+    ([r.x, r.y], copy)
 }
 
 /// The till signs base64url(header) "." base64url(text), hashed with SHA-256.
@@ -155,12 +178,13 @@ fn half(b: [u8; 32], from: u32) -> Field {
     v
 }
 
-/// Returns (root of the certified tills, one-time code).
+/// Returns (root of the till list, one-time code, the sender's half of the key, the locked receipt).
 fn main(
     cents: pub u64,
     from: pub u64,
     to: pub u64,
     who: pub Field,
+    company: pub [Field; 2],
     body: [u8; BODY],
     len: u32,
     time_at: u32,
@@ -170,7 +194,8 @@ fn main(
     key_y: [u8; 32],
     path: [Field; DEPTH],
     right: [bool; DEPTH],
-) -> pub (Field, Field) {
+    secret: Field,
+) -> pub (Field, Field, [Field; 2], [Field; COPY]) {
     assert(len <= BODY);
     let r = read(body, len, time_at, turnover_at);
     assert(r.cents == cents, "another total");
@@ -180,13 +205,13 @@ fn main(
     let d = digest(body, len);
     assert(std::ecdsa_secp256r1::verify_signature(key_x, key_y, signature, d), "no real seal");
 
-    let mut node = poseidon2_permutation([half(key_x, 0), half(key_x, 16), half(key_y, 0), 7]);
-    node = poseidon2_permutation([node[0] + half(key_y, 16), node[1] + r.serial, node[2] + r.issuer, node[3]]);
-    let mut root = node[0];
+    let key = hash2(hash2(half(key_x, 0), half(key_x, 16)), hash2(half(key_y, 0), half(key_y, 16)));
+    let mut root = hash2(key, hash2(r.serial, r.issuer));
     for i in 0..DEPTH {
         let (a, b) = if right[i] { (path[i], root) } else { (root, path[i]) };
         root = hash2(a, b);
     }
     // The whole signed text goes in, so knowing the shop and the receipt number is not enough to find it.
-    (root, hash2(half(d, 0), half(d, 16)))
+    let (sender, copy) = lock(body, signature, company, secret);
+    (root, hash2(half(d, 0), half(d, 16)), sender, copy)
 }
