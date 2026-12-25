@@ -55,4 +55,5 @@ dt { color: var(--muted); }
 dd { margin: 0; overflow-wrap: anywhere; }
 code, pre { font-family: var(--mono); font-size: 0.85rem; overflow-wrap: anywhere; white-space: pre-wrap; }
 [hidden] { display: none !important; }
+@media (max-width: 30rem) { .site nav a { padding: 0.5rem; font-size: 0.95rem; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

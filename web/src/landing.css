@@ -1,0 +1,80 @@
+/* The landing page only; the rest comes from style.css. */
+.landing main { max-width: 72rem; }
+.landing section { margin: 0 0 6rem; scroll-margin-top: 1rem; }
+.landing h2 { font-size: clamp(1.6rem, 4vw, 2.4rem); text-align: center; margin-bottom: 2rem; }
+
+.hero { text-align: center; }
+.hero h1 { font-size: clamp(2.25rem, 6vw, 3.5rem); max-width: 22ch; margin: 0 auto 1rem; line-height: 1.08; }
+.lead { font-size: 1.15rem; color: var(--muted); max-width: 38rem; margin: 0 auto 1rem; }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem; }
+
+/* The picture: a receipt, and the envelope it is sealed in. */
+.stage { display: flex; justify-content: center; align-items: flex-end; gap: clamp(1rem, 4vw, 3.5rem); background: var(--pale); border-radius: 32px; padding: 3rem 1.5rem 1.25rem; margin-top: 1.5rem; overflow: hidden; }
+.stage figure { margin: 0; display: flex; flex-direction: column; align-items: center; }
+figcaption { margin-top: 1rem; font-weight: 700; }
+.arrow { align-self: center; flex: none; color: var(--accent); }
+
+.receipt { width: 16rem; filter: drop-shadow(0 12px 24px rgb(22 33 62 / 0.16)); transform: rotate(-2deg); }
+.paper { background: #fff; padding: 1.25rem 1.25rem 1.5rem; font: 0.95rem/1.5 var(--mono); text-align: left;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%; }
+.paper p { margin: 0; }
+.paper .shop { font-weight: 700; text-align: center; }
+.paper .small { text-align: center; color: var(--muted); font-size: 0.8rem; margin-bottom: 0.75rem; }
+.row { display: flex; justify-content: space-between; gap: 1rem; }
+.row.total { border-top: 2px dashed var(--line); margin-top: 0.5rem; padding-top: 0.5rem; font-weight: 700; font-size: 1.1rem; }
+.paper .signed { display: flex; align-items: center; gap: 0.75rem; margin-top: 1rem; font-size: 0.8rem; color: var(--muted); }
+.signed svg { flex: none; fill: var(--ink); }
+
+.post { position: relative; width: 22rem; max-width: 100%; }
+.envelope { position: relative; z-index: 1; height: 15rem; border-radius: 12px; padding: 1.25rem; text-align: left; display: flex; flex-direction: column; justify-content: space-between;
+  background: repeating-linear-gradient(45deg, rgb(39 70 216 / 0.14) 0 2px, transparent 2px 9px), repeating-linear-gradient(-45deg, rgb(39 70 216 / 0.14) 0 2px, transparent 2px 9px), #c6d6ff;
+  border: 2px solid var(--accent); box-shadow: 0 12px 24px rgb(22 33 62 / 0.16); }
+.sealed { align-self: flex-start; margin: 0; padding: 0.25rem 0.75rem; background: var(--accent); color: #fff; border-radius: 999px; font-size: 0.85rem; font-weight: 700; }
+.window { width: 15rem; max-width: 100%; background: #fff; border-radius: 8px; padding: 0.75rem 1rem; box-shadow: inset 0 2px 8px rgb(22 33 62 / 0.18); }
+.window p { margin: 0; font: 0.85rem var(--mono); color: var(--muted); }
+.window .amount { font: 700 2.5rem/1.15 var(--display); color: var(--ink); }
+/* A copy of the receipt that drops into the envelope; at rest it is hidden behind the front. */
+.letter { position: absolute; top: 1rem; left: 4.5rem; right: 4.5rem; height: 12rem; background: #fff; border-radius: 4px; padding: 1.25rem 1rem; box-shadow: 0 6px 16px rgb(22 33 62 / 0.2); }
+.letter span { display: block; height: 0.5rem; margin-bottom: 0.75rem; background: var(--line); border-radius: 4px; }
+.letter span:last-child { width: 55%; }
+
+.draw { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.draw .fill { fill: var(--pale); stroke: none; }
+.three { list-style: none; counter-reset: step; padding: 0; margin: 0; display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+.three li { counter-increment: step; text-align: center; }
+.three h3 { font-size: 1.25rem; }
+.three h3::before { content: counter(step) ". "; }
+.three p { max-width: 20rem; margin: 0 auto; color: var(--muted); }
+
+.bento { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
+.tile { background: var(--card); border-radius: 32px; padding: 1.75rem; }
+.tile h3 { margin-top: 0; font-size: 1.35rem; }
+.tile.you { background: var(--pale); }
+.mini-card { margin-top: 1.5rem; background: var(--accent); color: #fff; border-radius: 12px; padding: 1.25rem; display: flex; flex-direction: column; gap: 1.5rem; }
+.mini-card strong { font: 700 2.5rem var(--display); }
+.slip { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; border: 2px dashed var(--line); border-radius: 12px; padding: 1rem; font-family: var(--mono); }
+.slip strong { font-size: 1.75rem; }
+.tile dl { font: 0.9rem var(--mono); grid-template-columns: auto 1fr; }
+
+.refusals { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+.refusals li { background: var(--card); border-radius: 12px; padding: 1.25rem; display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; font-weight: 500; }
+.stamp { color: var(--bad); border: 3px double var(--bad); border-radius: 8px; padding: 0 0.5rem; font: 700 1.1rem var(--display); transform: rotate(-6deg); }
+.refusals + p, .closing { text-align: center; }
+
+.limits ul { max-width: 40rem; margin: 0 auto; padding-left: 1.25rem; }
+.limits li { margin: 0.5rem 0; }
+footer { text-align: center; color: var(--muted); padding: 1.5rem 1rem 2rem; }
+
+@media (max-width: 46rem) {
+  .landing section { margin-bottom: 4rem; }
+  .stage { flex-direction: column; align-items: center; padding: 2rem 1rem 1.5rem; }
+  .stage figure:last-of-type { width: 100%; }
+  .arrow { transform: rotate(90deg); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .letter { animation: seal 1.6s cubic-bezier(0.6, 0, 0.3, 1) 0.6s backwards; }
+  .window { animation: show 0.5s ease-out 2.1s backwards; }
+}
+@keyframes seal { from { transform: translateY(-105%) rotate(-3deg); } }
+@keyframes show { from { opacity: 0; transform: translateY(6px); } }

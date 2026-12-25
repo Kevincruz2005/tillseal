@@ -8,8 +8,9 @@ const page = (name) => fileURLToPath(new URL(name, import.meta.url));
 export default defineConfig({
   server: { headers },
   preview: { headers },
+  appType: "mpa", // a missing page is an error, not the landing page
   worker: { format: "es" },
   // These two find their .wasm next to their own file, which pre-bundling would move.
   optimizeDeps: { exclude: ["@noir-lang/acvm_js", "@noir-lang/noirc_abi"] },
-  build: { target: "esnext", rollupOptions: { input: ["index.html", "company.html", "lunch.html", "adviser.html"].map(page) } },
+  build: { target: "esnext", rollupOptions: { input: ["index.html", "demo.html", "company.html", "lunch.html", "adviser.html"].map(page) } },
 });

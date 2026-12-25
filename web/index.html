@@ -3,80 +3,147 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" href="data:," />
-    <title>TillSeal: try to break it</title>
+    <meta name="description" content="Private lunch allowances on Stellar. The company pays for lunch and never learns where you ate." />
+    <link rel="icon" href="./logo.svg" />
+    <title>TillSeal: private lunch allowances</title>
+    <link rel="stylesheet" href="./src/style.css" />
+    <link rel="stylesheet" href="./src/landing.css" />
   </head>
-  <body>
-    <header><strong>TillSeal</strong> <nav><a href="./company.html">Use it as a company</a> <a href="./adviser.html">as a tax adviser</a></nav></header>
+  <body class="landing">
+    <header class="site">
+      <a class="brand" href="./index.html"><img src="./logo.svg" alt="" width="32" height="32" />TillSeal</a>
+      <nav aria-label="Main">
+        <a href="./demo.html">Demo</a>
+        <a href="./company.html">Company</a>
+        <a href="./adviser.html">Tax adviser</a>
+        <a href="./docs.html">Docs</a>
+      </nav>
+    </header>
     <main>
-      <h1>Your company pays for lunch. It never learns where you ate.</h1>
-      <p>A photo of a receipt is easy to fake, and a real one tells your boss where you were. Austrian tills must sign their receipts, so your own device can prove a lunch without showing it. A contract adds up to €8 to your hidden card. Try to cheat it.</p>
-      <p class="card test">Everything on this page is for practice: Stellar <strong>test network</strong>, <strong>practice tills</strong> whose keys are public, and <strong>test money</strong> (TEUR) worth nothing. No wallet or sign-up.</p>
+      <section class="hero" aria-labelledby="h-hero">
+        <h1 id="h-hero">Your company pays for lunch. It never learns where you ate.</h1>
+        <p class="lead">Austrian tills sign every receipt. Your own device proves your lunch from that signature, so your company gets the day and the amount. Only its tax adviser can open the receipt.</p>
+        <p class="actions">
+          <a class="button" href="./demo.html">Try the demo</a>
+          <a class="button plain" href="#how">How it works</a>
+        </p>
 
-      <section class="card" aria-labelledby="setup-title">
-        <h2 id="setup-title">Your own company and three workers</h2>
-        <p class="muted">Ana, Ben and Cleo, made fresh for you while the page loads.</p>
-        <ol class="steps" id="setup" aria-live="polite"></ol>
-        <div id="setup-error" role="alert"></div>
-        <button type="button" id="retry" hidden>Start setup again</button>
+        <div class="stage">
+          <figure>
+            <div class="receipt" role="img" aria-label="Example receipt from Gasthaus Beispiel, 14 December 2026: schnitzel 9.80, apple juice 2.70, total 12.50 euro, signed by the till">
+              <div class="paper">
+                <p class="shop">Gasthaus Beispiel</p>
+                <p class="small">14.12.2026, 12:41</p>
+                <p class="row"><span>Schnitzel</span><span>9.80</span></p>
+                <p class="row"><span>Apfelsaft</span><span>2.70</span></p>
+                <p class="row total"><span>Total €</span><span>12.50</span></p>
+                <p class="signed"><svg viewBox="0 0 21 21" width="42" height="42" aria-hidden="true"><path d="M0 0h7v7H0zm2 2v3h3V2zM14 0h7v7h-7zm2 2v3h3V2zM0 14h7v7H0zm2 2v3h3v-3zM9 1h3v2H9zm1 4h2v4h-2zM1 9h4v2H1zm6 0h2v3H7zm7 0h3v2h-3zm5 1h2v4h-2zM9 13h4v2H9zm6 0h2v3h-2zM9 17h2v4H9zm5 1h3v3h-3zm4-1h3v2h-3z"/></svg> Signed by the till</p>
+              </div>
+            </div>
+            <figcaption>Your receipt</figcaption>
+          </figure>
+
+          <svg class="arrow" viewBox="0 0 48 24" width="48" height="24" aria-hidden="true"><path d="M2 12h42M34 3l10 9-10 9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+
+          <figure>
+            <div class="post" role="img" aria-label="A sealed envelope. Its window shows: lunch allowance 8.00 euro, Monday 14 December 2026. The receipt is sealed inside.">
+              <div class="letter" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+              <div class="envelope">
+                <p class="sealed">Receipt sealed inside</p>
+                <div class="window">
+                  <p>Lunch allowance</p>
+                  <p class="amount">€8.00</p>
+                  <p>Mon 14 Dec 2026</p>
+                </div>
+              </div>
+            </div>
+            <figcaption>What your company gets</figcaption>
+          </figure>
+        </div>
       </section>
 
-      <section class="card" aria-labelledby="h-lunch">
-        <h2 id="h-lunch">1. Lunch</h2>
-        <p>Ana eats for €12.50 at a restaurant. Her device makes the proof, and €8.00 goes onto her card.</p>
-        <button type="button" id="lunch" disabled>Get lunch money</button>
-        <div id="lunch-out" aria-live="polite"></div>
+      <section id="how" aria-labelledby="h-how">
+        <h2 id="h-how">How it works</h2>
+        <ol class="three">
+          <li>
+            <svg viewBox="0 0 96 96" width="96" height="96" aria-hidden="true" class="draw"><path class="fill" d="M28 14h40v68l-6.7-5-6.6 5-6.7-5-6.7 5-6.6-5-6.7 5z"/><path d="M28 14h40v68l-6.7-5-6.6 5-6.7-5-6.7 5-6.6-5-6.7 5zM37 28h22M37 38h22M37 48h12"/><path d="M38 58h8v8h-8zM52 58h6M52 66h6"/></svg>
+            <h3>Eat and scan</h3>
+            <p>Scan the signed code on your receipt. It is read on your own device.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 96 96" width="96" height="96" aria-hidden="true" class="draw"><rect class="fill" x="26" y="10" width="44" height="76" rx="8"/><rect x="26" y="10" width="44" height="76" rx="8"/><path d="M42 18h12M48 36l13 5v9c0 9-6 14-13 17-7-3-13-8-13-17v-9z"/><path d="m42 51 4 4 8-8"/></svg>
+            <h3>Your device proves it</h3>
+            <p>It proves that a listed till signed the receipt, without showing the shop or the bill.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 96 96" width="96" height="96" aria-hidden="true" class="draw"><rect class="fill" x="12" y="24" width="72" height="48" rx="8"/><rect x="12" y="24" width="72" height="48" rx="8"/><path d="M12 38h72M22 56h20M22 63h12"/><circle cx="68" cy="58" r="7"/></svg>
+            <h3>Money lands on your card</h3>
+            <p>Up to €8 goes onto a card only you can read. Cash out when you like.</p>
+          </li>
+        </ol>
       </section>
 
-      <section class="card" aria-labelledby="h-more">
-        <h2 id="h-more">2. Ask for €80 instead of €8</h2>
-        <p>Make Cleo's honest proof for a lunch, then send it asking for ten times the money.</p>
-        <button type="button" id="more" disabled>Ask for €80</button>
-        <div id="more-out" aria-live="polite"></div>
+      <section aria-labelledby="h-see">
+        <h2 id="h-see">One lunch, three views</h2>
+        <div class="bento">
+          <div class="tile you">
+            <h3>You</h3>
+            <p>The whole receipt, and what is on your card. Only your device can read the balance.</p>
+            <div class="mini-card">
+              <span>Your lunch card</span>
+              <strong>€8.00</strong>
+            </div>
+          </div>
+          <div class="tile">
+            <h3>Your company</h3>
+            <p class="slip"><span>Mon 14 Dec</span><strong>€8.00</strong></p>
+            <p>Also a worker's total for the year, once the worker sends it. In a small team, a day and an amount may point to one person.</p>
+          </div>
+          <div class="tile">
+            <h3>Your tax adviser</h3>
+            <dl>
+              <dt>Till</dt><dd>BEISPIEL-1</dd>
+              <dt>Receipt</dt><dd>4711</dd>
+              <dt>Time</dt><dd>14 Dec 2026, 12:41</dd>
+              <dt>Bill</dt><dd>€12.50</dd>
+              <dt>Paid</dt><dd>€8.00</dd>
+              <dt>Card</dt><dd>1f3a…9c2e</dd>
+            </dl>
+          </div>
+        </div>
       </section>
 
-      <section class="card" aria-labelledby="h-twice">
-        <h2 id="h-twice">3. Use the same receipt again</h2>
-        <p>Send Ana's paid claim once more.</p>
-        <button type="button" id="twice" disabled>Claim it twice</button>
-        <div id="twice-out" aria-live="polite"></div>
+      <section aria-labelledby="h-no">
+        <h2 id="h-no">What gets refused</h2>
+        <ul class="refusals">
+          <li><span class="stamp">Refused</span>Asking for €80 instead of €8</li>
+          <li><span class="stamp">Refused</span>Using the same receipt twice</li>
+          <li><span class="stamp">Refused</span>A second lunch on the same day</li>
+          <li><span class="stamp">Refused</span>A till that is not on the list</li>
+        </ul>
+        <p>Try each one in the <a href="./demo.html">demo</a>.</p>
       </section>
 
-      <section class="card" aria-labelledby="h-again">
-        <h2 id="h-again">4. A second lunch on the same day</h2>
-        <p>Another real receipt, the same Ana, the same day. The contract does not know it is Ana, and still refuses.</p>
-        <button type="button" id="again" disabled>Claim a second lunch</button>
-        <div id="again-out" aria-live="polite"></div>
+      <section class="limits" aria-labelledby="h-limits">
+        <h2 id="h-limits">What it cannot do yet</h2>
+        <ul>
+          <li>It works with Austrian receipts only, as it needs their signed code.</li>
+          <li>It runs on the Stellar test network with test money. Nothing is audited.</li>
+          <li>A dishonest shop can sign a sale that never happened, and a found or borrowed receipt can be claimed.</li>
+          <li>A company that makes the adviser's key itself could read the receipts.</li>
+          <li>Austria lets lunch money of up to €8 a day go untaxed. Whether that holds when it is paid in a stablecoin is not confirmed.</li>
+        </ul>
       </section>
 
-      <section class="card" aria-labelledby="h-shops">
-        <h2 id="h-shops">5. A supermarket, and a shop that sells no food</h2>
-        <p>Ben buys €12.50 of groceries: only €2.00 counts. Then he tries a shop nobody listed as selling food.</p>
-        <button type="button" id="shops" disabled>Go shopping</button>
-        <div id="shops-out" aria-live="polite"></div>
-      </section>
-
-      <section class="card" aria-labelledby="h-cash">
-        <h2 id="h-cash">6. Cash out</h2>
-        <p>Ana moves €5.00 from her card to a wallet, whenever she likes.</p>
-        <button type="button" id="cash" disabled>Cash out €5</button>
-        <div id="cash-out" aria-live="polite"></div>
-      </section>
-
-      <section class="card" aria-labelledby="h-record">
-        <h2 id="h-record">7. Read the public record</h2>
-        <p>Open the real lunch transaction and see what a stranger, or the boss, can and cannot learn from it.</p>
-        <button type="button" id="record" disabled>Read the record</button>
-        <div id="record-out" aria-live="polite"></div>
-      </section>
-
-      <section class="card" aria-labelledby="h-adviser">
-        <h2 id="h-adviser">8. What the tax adviser reads</h2>
-        <p>Tax records need the receipt. Each claim carries a copy that only the company's tax adviser can open.</p>
-        <button type="button" id="adviser" disabled>Open the copy</button>
-        <div id="adviser-out" aria-live="polite"></div>
+      <section class="closing" aria-labelledby="h-closing">
+        <h2 id="h-closing">See it refuse a cheat</h2>
+        <p>The demo needs no wallet and no sign-up.</p>
+        <p class="actions">
+          <a class="button" href="./demo.html">Try the demo</a>
+          <a class="button plain" href="./company.html">Set up a company</a>
+        </p>
       </section>
     </main>
-    <script type="module" src="./src/break.js"></script>
+    <footer>TillSeal is open source under the MIT licence.</footer>
   </body>
 </html>
