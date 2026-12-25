@@ -23,7 +23,7 @@ npm run demo
 ```
 
 Then open the address it prints. The first page, "Try to break it", needs no wallet or sign-up: it makes a throwaway
-company and three workers for you (about half a minute), then:
+company and three workers for you (40 to 50 seconds), then:
 
 | Button | What happens |
 | --- | --- |
@@ -94,7 +94,7 @@ neither receipt is in this project.
 | A lunch, cash-out or report, sent to confirmed | 4 to 11 seconds |
 | A lunch on chain | about 136 million of 400 million instructions |
 | A cash-out on chain | about 125 million |
-| The first page: until the first button, then "Get lunch money" | about 30 seconds, then 25 |
+| The first page: until the first button, then "Get lunch money" | 40 to 50 seconds, then 20 to 30 |
 
 ## What anyone sees
 
