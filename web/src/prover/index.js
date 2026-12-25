@@ -60,12 +60,19 @@ async function prover() {
   // shortcut: at most 8 threads, more has not been measured.
   const threads = globalThis.crossOriginIsolated ? Math.min(8, navigator.hardwareConcurrency || 1) : 1;
   const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
-  const ask = (message) =>
+  const post = (message) =>
     new Promise((ok, no) => {
       worker.onmessage = ({ data }) => (data.error ? no(new Error(data.error)) : ok(data.result));
       worker.onerror = (e) => no(new Error(e.message || "the prover did not start"));
       worker.postMessage(message);
     });
+  // One question at a time: the worker's answers carry no name to tell them apart.
+  let last = Promise.resolve();
+  const ask = (message) => {
+    const answer = last.then(() => post(message));
+    last = answer.catch(() => {});
+    return answer;
+  };
   const close = () => worker.terminate();
   await ask({ module, threads }).catch((e) => {
     close();
