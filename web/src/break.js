@@ -42,12 +42,10 @@ async function setup() {
     const joined = await chain.joinPot({ kit, id, pot, worker: workers[name], invite: invites[i], by: probe });
     s.done(`${who} has a card. Only ${who}'s device can read it.`, joined.hash);
   };
-  await join("ana", 0);
-  // The other two join while the first buttons can already be pressed; whoever needs them waits.
-  const others = join("ben", 1).then(() => join("cleo", 2));
-  others.catch((error) => (showError($("#setup-error"), error), ($("#retry").hidden = false)));
+  // All three before any button: a proof made against a list holding only Ana's card would point at Ana.
+  for (const [i, name] of Object.keys(workers).entries()) await join(name, i);
 
-  Object.assign(state, { id, pot, probe, adviser, workers, others, paid: undefined });
+  Object.assign(state, { id, pot, probe, adviser, workers, paid: undefined });
   buttons.forEach((button) => (button.disabled = false, delete button.dataset.spent));
 }
 
@@ -66,7 +64,6 @@ function steps(box) {
 
 /** A practice till rings up `amount` cents for this worker, and the device proves it. */
 async function prove(name, kind, amount) {
-  if (name !== "ana") await state.others;
   const till = tillOf(kind), qr = await practiceReceipt(till, amount);
   const args = await chain.proveLunch({
     kit: state.kit, id: state.id, pot: state.pot, worker: state.workers[name], qr, certificate: base64Bytes(till.certificate), issuer: till.issuer,
