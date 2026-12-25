@@ -54,3 +54,11 @@ test("funds an account through a lost answer and a server that lags behind", asy
   }
   assert.deepEqual([asked, looked], [2, 4]);
 });
+
+test("the docs page names the same contracts as the README", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const [page, readme] = await Promise.all(["../docs.html", "../../README.md"].map((p) => readFile(new URL(p, import.meta.url), "utf8")));
+  const addresses = (text) => [...new Set(text.match(/\bC[A-Z2-7]{55}\b/g))].sort();
+  assert.equal(addresses(page).length, 5);
+  assert.deepEqual(addresses(page), addresses(readme));
+});

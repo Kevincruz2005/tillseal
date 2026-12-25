@@ -160,3 +160,4 @@ th { color: var(--muted); font-weight: 600; }
   .receipts td:nth-child(5)::before { content: "Receipt"; }
   .receipts td:nth-child(6)::before { content: "Time"; }
 }
+footer { text-align: center; color: var(--muted); padding: 1.5rem 1rem 2rem; }

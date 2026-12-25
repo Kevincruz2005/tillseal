@@ -9,7 +9,7 @@ Austrian law (RKSV) requires tills to sign receipts and print the signature as a
 signature (ECDSA P-256) in a Noir circuit on the worker's own device, and the till's certificate (RSA-4096) in the
 contract.
 
-**Demo:** <https://tillseal.vercel.app>. Its demo page needs no wallet or sign-up.
+**Site:** <https://tillseal.vercel.app>. The Demo page needs no wallet or sign-up, and Docs explains each role.
 **Status:** Stellar testnet, test money only. Not audited.
 
 ## Run
