@@ -9,3 +9,4 @@ docs/
 planning/
 *.log
 test_snapshots/
+.vercel/
