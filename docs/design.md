@@ -35,4 +35,5 @@ The limits of €8 for meals and €2 for groceries follow the Austrian wage tax
 **Public:** the pot; each claim's day, amount, one-time codes and encrypted copy; the number of cards. For a cash-out, the
 wallet and amount. For a report, the card number and total; the company knows whose number that is.
 
-**Hidden:** who claimed and on which card, the shop, the bill, the time, the receipt, and every card's balance.
+**Hidden:** who claimed and on which card, the shop, the bill, the time, the receipt, and every card's balance. The more
+people share a pot, the better each one hides.
