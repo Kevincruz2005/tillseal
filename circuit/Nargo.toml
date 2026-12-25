@@ -1,0 +1,6 @@
+[package]
+name = "receipt"
+type = "bin"
+authors = [""]
+
+[dependencies]
