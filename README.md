@@ -131,8 +131,9 @@ code and find the claim. The network server a browser talks to sees which entrie
 
 ## Not done
 
-The app has not been tried on a phone or an iPhone, camera scanning has not been tried on a printed receipt, and
-passkeys were tried with a simulated fingerprint sensor.
+On one Android phone (Redmi Note 12 5G, Chrome) the first page and scanning a practice receipt's QR code off a laptop
+screen work; there the lunch button, two proofs and the send, took 37 seconds. Not tried: iPhone, Safari, Firefox,
+scanning a printed receipt, and passkeys on a real fingerprint sensor (only a simulated one).
 
 ## Develop
 
