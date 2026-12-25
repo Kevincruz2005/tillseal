@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>TillSeal: your lunch card</title>
+  </head>
+  <body>
+    <header><strong>TillSeal</strong> <nav><a href="./index.html">Try to break it</a></nav></header>
+    <main>
+      <h1>Your lunch card</h1>
+      <p class="card test">Stellar <strong>test network</strong> and <strong>test money</strong> (TEUR) worth nothing. <span id="kind"></span></p>
+      <div id="page-error" role="alert"></div>
+
+      <section class="card" aria-labelledby="h-card" id="card-section" hidden>
+        <h2 id="h-card">Your card</h2>
+        <div id="pot"></div>
+        <button type="button" id="join" hidden>Get my card</button>
+        <div id="join-out" aria-live="polite"></div>
+        <div id="balance" aria-live="polite"></div>
+        <button type="button" class="plain" id="refresh">Refresh</button>
+        <details>
+          <summary>Backup code</summary>
+          <p>Your card exists only in this browser. Lose this code and this browser's data, and the money on it is gone. Never give it to anyone.</p>
+          <label>Your backup code <input id="backup" readonly /></label>
+          <label>Restore a card from a backup code <input id="restore" autocomplete="off" spellcheck="false" /></label>
+          <button type="button" class="plain" id="use-backup">Use this code</button>
+          <div id="backup-out" aria-live="polite"></div>
+        </details>
+      </section>
+
+      <section class="card" aria-labelledby="h-receipt" id="receipt" hidden>
+        <h2 id="h-receipt">Today's lunch</h2>
+        <button type="button" class="plain" id="scan">Scan with the camera</button>
+        <video id="video" playsinline muted hidden></video>
+        <label>Or paste the text of the receipt's QR code <textarea id="qr" spellcheck="false" placeholder="_R1-AT…"></textarea></label>
+        <div id="practice" hidden>
+          <label>No receipt at hand? Bill in euro <input id="amount" inputmode="decimal" value="12.50" /></label>
+          <label>Bought at <select id="shop"><option value="1">a restaurant</option><option value="2">a supermarket</option></select></label>
+          <button type="button" class="plain" id="ring">Make a practice receipt</button>
+        </div>
+        <label id="certificate-label" hidden>This till is not a practice till. Upload its certificate (.cer, .crt, .der or .pem)
+          <input type="file" id="certificate" accept=".cer,.crt,.der,.pem" /></label>
+        <button type="button" id="claim">Get lunch money</button>
+        <div id="claim-out" aria-live="polite"></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-cash" id="cash-section" hidden>
+        <h2 id="h-cash">Cash out</h2>
+        <p class="muted">The wallet and the amount are public. Cashing out the same odd amount right after a lunch ties the two together.</p>
+        <button type="button" class="plain" id="create">Make a passkey wallet</button>
+        <button type="button" class="plain" id="signin">I already have one here</button>
+        <div id="who" aria-live="polite"></div>
+        <label>To (a G… account that accepts TEUR, or a C… wallet) <input id="to" autocomplete="off" spellcheck="false" /></label>
+        <label>Amount, TEUR <input id="cash-amount" inputmode="decimal" /></label>
+        <button type="button" id="cash">Cash out</button>
+        <div id="cash-out" aria-live="polite"></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-report" id="report-section" hidden>
+        <h2 id="h-report">For payroll</h2>
+        <p>Payroll needs one number a year: your total. Give them your card number, then send the total.</p>
+        <label>Your card number <input id="number" readonly /></label>
+        <button type="button" id="report">Tell payroll this year's total</button>
+        <div id="report-out" aria-live="polite"></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-send" id="send-section" hidden>
+        <h2 id="h-send">Send money on from your passkey wallet</h2>
+        <label>To <input id="send-to" autocomplete="off" spellcheck="false" /></label>
+        <label>Amount, TEUR <input id="send-amount" inputmode="decimal" /></label>
+        <button type="button" id="send">Send</button>
+        <div id="send-out" aria-live="polite"></div>
+      </section>
+    </main>
+    <script type="module" src="./src/lunch.js"></script>
+  </body>
+</html>
