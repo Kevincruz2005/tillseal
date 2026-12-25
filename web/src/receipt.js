@@ -1,0 +1,40 @@
+// The text of an Austrian receipt's QR code (RKSV "R1"): read here only to show it and to pick the till.
+import { config } from "./config.js";
+
+// Committed by the proof agent; empty until then.
+const file = Object.values(import.meta.glob("./prover/practice-tills.json", { eager: true, import: "default" }))[0];
+export const practiceTills = file?.tills ?? [];
+
+export function parseReceipt(qr) {
+  const parts = qr.trim().split("_");
+  const issuer = /^R1-AT(\d+)$/.exec(parts[1] ?? "");
+  const sums = parts.slice(-9, -4);
+  const serial = parts.at(-3) ?? "";
+  if (parts.length < 14 || parts[0] !== "" || !issuer || !/^[0-9a-f]{1,40}$/i.test(serial) || !sums.every((s) => /^-?\d+,\d\d$/.test(s))) {
+    throw new Error("This is not the text of an Austrian receipt code. It starts with _R1-AT.");
+  }
+  return {
+    issuer: Number(issuer[1]),
+    serial,
+    till: parts.slice(2, -11).join("_"),
+    number: parts.at(-11),
+    time: parts.at(-10),
+    cents: sums.reduce((total, s) => total + BigInt(s.replace(",", "")), 0n),
+    // "STO" (cancellation) and "TRA" (training) in base64.
+    void: ["U1RP", "VFJB"].includes(parts.at(-4)),
+  };
+}
+
+export const base64Bytes = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+
+export const practiceTill = (serial) => practiceTills.find((t) => BigInt("0x" + t.serial) === BigInt("0x" + serial));
+
+/** The clock on an Austrian wall, `daysAgo` days back: 2026-12-24T12:00:00 */
+export const vienna = (daysAgo = 0) =>
+  new Date(Date.now() - daysAgo * 86_400_000).toLocaleString("sv", { timeZone: "Europe/Vienna" }).replace(" ", "T");
+
+export async function practiceReceipt(till, cents, daysAgo = 0) {
+  if (!config || !till) throw new Error("The practice tills (web/src/prover/practice-tills.json) are missing.");
+  const { ringUp } = await import("./prover/practice.js");
+  return ringUp(till, Number(cents), { time: vienna(daysAgo) });
+}

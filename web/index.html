@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Bonafide: try to break it</title>
+  </head>
+  <body>
+    <header><strong>Bonafide</strong> <nav><a href="./company.html">Use the app as a company</a></nav></header>
+    <main>
+      <h1>Try to break it</h1>
+      <p>A company locks money for a trip. A traveller's device proves that an Austrian till sealed a receipt for an amount, without publishing the receipt, and a contract pays.</p>
+      <p class="card test">Everything on this page is for practice: Stellar <strong>test network</strong>, <strong>practice tills</strong> whose keys are public, and <strong>test money</strong> (TEUR) worth nothing. No wallet or sign-up.</p>
+
+      <section class="card" aria-labelledby="setup-title">
+        <h2 id="setup-title">Your own two companies and one traveller</h2>
+        <p class="muted">Made fresh for you while the page loads. Each company refuses receipts the other has paid.</p>
+        <ol class="steps" id="setup" aria-live="polite"></ol>
+        <div id="setup-error" role="alert"></div>
+        <button type="button" id="retry" hidden>Start setup again</button>
+      </section>
+
+      <section class="card" aria-labelledby="h-paid">
+        <h2 id="h-paid">1. Get paid</h2>
+        <p>A practice till rings up €20.00. Your device makes the proof and the first company's pot pays.</p>
+        <button type="button" id="paid" disabled>Get paid</button>
+        <div id="paid-out" aria-live="polite"></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-more">
+        <h2 id="h-more">2. Change €20 to €200</h2>
+        <p>Make the honest proof for a new €20.00 receipt, then send it claiming €200.00.</p>
+        <button type="button" id="more" disabled>Claim €200 instead</button>
+        <div id="more-out" aria-live="polite"></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-twice">
+        <h2 id="h-twice">3. Claim again at the second company</h2>
+        <p>Take the receipt the first company paid and claim it from the second. If you have not been paid yet, that happens first.</p>
+        <button type="button" id="twice" disabled>Claim it twice</button>
+        <div id="twice-out" aria-live="polite"></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-old">
+        <h2 id="h-old">4. Use an old receipt</h2>
+        <p>A receipt from ten days ago. Only today and the two days before count.</p>
+        <button type="button" id="old" disabled>Claim an old receipt</button>
+        <div id="old-out" aria-live="polite"></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-record">
+        <h2 id="h-record">5. Read the public record</h2>
+        <p>Open the real payment transaction and see what a stranger can and cannot learn from it.</p>
+        <button type="button" id="record" disabled>Read the record</button>
+        <div id="record-out" aria-live="polite"></div>
+      </section>
+    </main>
+    <script type="module" src="./src/break.js"></script>
+  </body>
+</html>
