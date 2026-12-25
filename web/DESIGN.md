@@ -1,0 +1,36 @@
+# Interface rules
+
+Plain HTML, CSS and JavaScript. Tokens live in `src/style.css`. Light only.
+
+## Colour
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--accent` | `#2746D8` | Buttons and links |
+| `--pale` | `#D9E5FF` | Envelope, notices, large tiles |
+| `--page` | `#F4F7FC` | Page background |
+| `--ink` | `#16213E` | Text |
+| `--muted` | `#54607A` | Secondary text |
+| `--good` | `#0B7A4B` | Paid. Only on white or the page colour: it fails contrast on `--pale` |
+| `--bad` | `#C4281C` | Refused |
+
+Green and red mean only paid and refused.
+
+## Type
+
+- Gabarito: headings.
+- Atkinson Hyperlegible Next: text.
+- Atkinson Hyperlegible Mono: receipts, codes and addresses.
+
+Fonts are served from this site, as the pages allow no other origin's files.
+
+## Shape
+
+- Spacing in steps of 4px. Corners 8px (fields), 12px (cards), 32px (large panels). Buttons are pills.
+- The envelope is the product: the allowance shows through its window, the receipt stays sealed inside.
+
+## Rules
+
+- Motion only where it shows something happening, and none with reduced motion. The resting state is the finished picture.
+- Examples use invented shops and no real receipt code.
+- No claim that `../docs/design.md` does not support.
