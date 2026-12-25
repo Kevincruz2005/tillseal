@@ -55,7 +55,7 @@ function terms(form) {
   if (!first || !last || first > last) throw new Error("The last day must not be before the first.");
   if (last < dayNumber()) throw new Error("The pot must not be over already.");
   if (Math.floor(first / 10_000) !== Math.floor(last / 10_000)) throw new Error("A pot stays in one calendar year, as the yearly tax figure does.");
-  if (meal > 800n || grocery > 200n) throw new Error("At most 8 at a restaurant and 2 at a grocery shop stay tax-free.");
+  if (meal > 800n || grocery > 200n) throw new Error("Austria's guideline is at most 8 at a restaurant and 2 at a grocery shop.");
   if (!Number.isInteger(people) || people < 1 || people > 20) throw new Error("1 to 20 people.");
   const adviser = field("adviser").replace(/\s|^0x/g, "");
   if (!/^[0-9a-f]{128}$/i.test(adviser)) throw new Error("The adviser's public key is 128 characters. They copy it from the adviser page.");

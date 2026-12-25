@@ -241,7 +241,7 @@ export async function session() {
     if (!till) throw new Error("this till is not on the list of food tills");
     const limit = kind === 1 ? meal : grocery;
     const amount = receipt.cents < limit ? receipt.cents : limit;
-    if (card.total + amount > 176_000n) throw new Error("this year's tax-free lunches are used up");
+    if (card.total + amount > 176_000n) throw new Error("this year's lunch money is used up");
     const mine = await place(cards, card.card, "your card is not on the pot's list: join the pot first");
 
     const inputs = lunchInputs(receipt, {
