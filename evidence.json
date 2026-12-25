@@ -1,5 +1,5 @@
 {
-  "made": "2026-12-25T10:03:45.412Z",
+  "made": "2026-12-25T11:20:18.757Z",
   "network": "Stellar testnet",
   "contracts": {
     "practice": "CATEPBTMTPYINFOLGQS75LD2LBX3RCLQLD7BOHMXBIWMHFDRLUUPP7XR",
@@ -10,66 +10,66 @@
   "steps": [
     {
       "what": "company 1 locks 500 TEUR for lunches",
-      "transaction": "https://stellar.expert/explorer/testnet/tx/24cf1a1cd7a3fa4b4eb68e2a331dadc2497ac72c8e93a80ef80cf6c82a5f0b72"
+      "transaction": "https://stellar.expert/explorer/testnet/tx/742ffe50f9ae56dbb4f8032a4ee069610f2bbfd4603de8eddab686a1a5eb8755"
     },
     {
       "what": "company 2 locks 500 TEUR for lunches",
-      "transaction": "https://stellar.expert/explorer/testnet/tx/82fcd5176a0885111816414a5d7be10f2fb081c517f8e0de0dc26680413de7f8"
+      "transaction": "https://stellar.expert/explorer/testnet/tx/0a76af1f3438f782dbcc8aec1ca80c632af583f3eef07cbbceda924836bf5970"
     },
     {
-      "what": "Ana takes up a link and gets an empty card in pot 0",
-      "transaction": "https://stellar.expert/explorer/testnet/tx/f08176c7f217ded317925a39cb827af3ed6a7919f9918166abc923ecf7cc57c1"
+      "what": "Ana takes up a link and gets an empty card in pot 11",
+      "transaction": "https://stellar.expert/explorer/testnet/tx/25a9ca3014d487371aee5f6e417469445b1161844a2d16c51dea29eee75f60fe"
     },
     {
-      "what": "Ben takes up a link and gets an empty card in pot 0",
-      "transaction": "https://stellar.expert/explorer/testnet/tx/4f0c002e679b1b1b58d847f6a6257101309c4cc315f5f24cf67451656e54d1cf"
+      "what": "Ben takes up a link and gets an empty card in pot 11",
+      "transaction": "https://stellar.expert/explorer/testnet/tx/8a591a084e418052b91756d322a2eaffeb2afd9130d8b7170c737c7015dc2e69"
     },
     {
-      "what": "Cleo takes up a link and gets an empty card in pot 0",
-      "transaction": "https://stellar.expert/explorer/testnet/tx/75fa06e790402b8cd383f479173d9176ca4afe90f1a3a02870ef9ecd340d564d"
+      "what": "Cleo takes up a link and gets an empty card in pot 11",
+      "transaction": "https://stellar.expert/explorer/testnet/tx/5b46ebc7c8540c5c7865e525a092de44c2180b06b93d178914a079b9b3caa1ae"
     },
     {
-      "what": "Ana takes up a link and gets an empty card in pot 1",
-      "transaction": "https://stellar.expert/explorer/testnet/tx/5fb292eda3b874e58260630adcf9fc8d1a660fc57f367954da3499f9518e3480"
+      "what": "Ana takes up a link and gets an empty card in pot 12",
+      "transaction": "https://stellar.expert/explorer/testnet/tx/8a68524a387657e691d47de20e5cbf57cfbef5400e01f852db881884e3515257"
     },
     {
       "what": "proof made on this computer",
-      "seconds": 7
+      "seconds": 5.4
     },
     {
       "what": "REFUSED: the same proof, asking for 80 instead of 8 (contract error 16)",
-      "transaction": "https://stellar.expert/explorer/testnet/tx/c68a1530fd0f98bc368fa4f5e20bcc9bc1a4515ccb68edd6c90dd53d59d728b7"
+      "transaction": "https://stellar.expert/explorer/testnet/tx/c84117c5b7e8fc298479d9a3cdfa04581d9e7625569f940d7c5fb70bb97b2ef4"
     },
     {
       "what": "LUNCH: a 12.50 restaurant receipt puts 8.00 on Ana's card",
-      "seconds": 4.5,
-      "instructions": 136073985,
-      "transaction": "https://stellar.expert/explorer/testnet/tx/eeae94288bd7e4448b30056685838e8b0f71e9f4b213e0f80fd9afad96ce78e6"
+      "seconds": 7.6,
+      "instructions": 136068531,
+      "transaction": "https://stellar.expert/explorer/testnet/tx/3e5d1f20f9bdf100a0741a31dada17296056fd57ce3af11685014faf2c73a0a3"
     },
     {
       "what": "REFUSED: the same receipt again (contract error 13)",
-      "transaction": "https://stellar.expert/explorer/testnet/tx/c30c85b8dcdde29c9527476e7bb9ab449e0ed88482d303dce88c2964cdbf5879"
+      "transaction": "https://stellar.expert/explorer/testnet/tx/d5d33251e5dad09d058b6d57341cc8156386188b94ffb41375f6d5b4eb559f05"
     },
     {
       "what": "REFUSED: the same receipt at a company that refuses the first one's (contract error 13)",
-      "transaction": "https://stellar.expert/explorer/testnet/tx/2c2d4ba7c4f79023a1e95e93275d024202769ea9b48dc297fef561701bd36115"
+      "transaction": "https://stellar.expert/explorer/testnet/tx/a8c7457d5fde50e73afbb736aca42f91c8ce0d80e72b36c6273eff975c29cb02"
     },
     {
       "what": "REFUSED: a second lunch for Ana on the same day (contract error 14)",
-      "transaction": "https://stellar.expert/explorer/testnet/tx/cdf186b3db573b0eadd4aeb427ad0331d5e846eee63183a9701741910d309441"
+      "transaction": "https://stellar.expert/explorer/testnet/tx/fb79e7ad44ba10600621472b8fe3433f5ff4d5db3d0d435c0efc0dafec21ffdb"
     },
     {
       "what": "LUNCH: a 12.50 grocery receipt puts 2.00 on Ben's card",
-      "seconds": 9.1,
-      "instructions": 136110411,
-      "transaction": "https://stellar.expert/explorer/testnet/tx/80d26430cb0ba4974f29eace5578ea4c0753ada3b4ae01480ca07cd28caa5a50"
+      "seconds": 4.1,
+      "instructions": 136037071,
+      "transaction": "https://stellar.expert/explorer/testnet/tx/4f26905c8d7c625a74339733d0641a5c9531d063330fcc9c2be1c82efb63388c"
     },
     {
       "what": "a shop nobody listed as selling food gets no proof (on the device)"
     },
     {
       "what": "REFUSED: a receipt from ten days ago, honestly proved (contract error 10)",
-      "transaction": "https://stellar.expert/explorer/testnet/tx/b492d6d676e7d8386a1090d56432f96843fc21827fb07bd258c0388e5090679f"
+      "transaction": "https://stellar.expert/explorer/testnet/tx/2f7d543a44a83d46ba782450275b99467842fec11cf87d2bf3ea4353c854469b"
     },
     {
       "what": "the tax adviser unlocks the copy: the receipt the till printed, and that it was Ana's"
@@ -82,18 +82,18 @@
     },
     {
       "what": "CASH OUT: 5.00 of the card to a wallet",
-      "seconds": 5.7,
-      "instructions": 125261567,
-      "transaction": "https://stellar.expert/explorer/testnet/tx/390a53985708aaa78399887f5fa6fa03af6520d7c96ba35db2af5aa12f395844"
+      "seconds": 5.5,
+      "instructions": 125251461,
+      "transaction": "https://stellar.expert/explorer/testnet/tx/2ff303eff625948eb272ffb2093b003b9eea41fc19e343f621121c88a88171c9"
     },
     {
       "what": "more than is left on the card gets no proof (on the device)"
     },
     {
       "what": "REPORT: Ana tells payroll the year's total, moving nothing",
-      "seconds": 7.9,
-      "instructions": 125035552,
-      "transaction": "https://stellar.expert/explorer/testnet/tx/0c98bfe42fe285d1b9bf8e8f9df2aa6ae4a1bcd6a5cbd3784268c5ca14a52e25"
+      "seconds": 3.4,
+      "instructions": 125042886,
+      "transaction": "https://stellar.expert/explorer/testnet/tx/89f851a577151fd3f6fe07dae0f70957a45d670d9c5f54d3c1441801b02b7647"
     },
     {
       "what": "the official copy refuses a practice till (contract error 2, simulated)"

@@ -2,16 +2,23 @@
 
 Your company pays for lunch. It never learns where you ate.
 
-Austrian tills must sign every receipt (the RKSV law) and print the signature as a QR code. TillSeal checks that
-signature inside a zero-knowledge proof on the worker's own device, and a Stellar contract adds the lunch money to the
-worker's hidden card. The receipt, the shop and the card are never published. AI can fake a photo of a receipt, but not
-the signature from the shop's till.
+Paying people back for a receipt has two problems. A photo of a receipt proves little: in a
+[2026 survey](https://www.emburse.com/blog/ai-generated-receipts-expense-fraud) of 2,000 US and UK professionals, 34%
+said they had used AI to make a fake one for a business expense (the survey is by Emburse, which sells expense
+software). And a real receipt tells the employer where you were, when, and what you spent.
 
-It is for employers in Austria that give lunch money: up to €8 a day at restaurants and €2 at grocery shops is free of
-income tax ([LStR 2002, Rz 93–96](https://findok.bmf.gv.at/findok/volltext?dokumentId=d740b08f-cf0e-44e6-bc5a-a512ce488721&segmentId=0465e415-0bc3-42e6-958b-393183d55aed&indexName=findok-bmf)).
-Whether a payout in a stablecoin counts is **not confirmed**, and the same guidance treats subsidies in cash as
-taxable, which is the risk with cashing out. It runs on Stellar's **test network** with **test money** (TEUR, worth nothing). No company has asked
-for it yet.
+TillSeal needs neither the photo nor the employer's eyes. Where the law makes the till itself sign each receipt, the
+worker's own device checks that signature inside a zero-knowledge proof, and a Stellar contract adds the money to the
+worker's hidden card. The receipt, the shop and the card are never published. AI can fake a photo, but not the signature
+from a shop's till.
+
+**It starts with lunch in Austria**, where all of this exists today: tills must sign receipts and print the signature as
+a QR code (the RKSV law), the companies that certify till keys are known, and employers may give up to €8 a day at
+restaurants and €2 at grocery shops free of income tax ([LStR 2002, Rz 93–96](https://findok.bmf.gv.at/findok/volltext?dokumentId=d740b08f-cf0e-44e6-bc5a-a512ce488721&segmentId=0465e415-0bc3-42e6-958b-393183d55aed&indexName=findok-bmf)).
+
+It runs on Stellar's **test network** with **test money** (TEUR, worth nothing). No company has asked for it yet. Whether
+a payout in a stablecoin keeps the tax benefit is **not confirmed**: the same guidance treats subsidies in cash as
+taxable, which is the risk with cashing out.
 
 ## How to run
 
@@ -23,7 +30,7 @@ npm run demo
 ```
 
 Then open the address it prints. The first page, "Try to break it", needs no wallet or sign-up: it makes a throwaway
-company and three workers for you (40 to 50 seconds), then:
+company and three workers for you (about 10 seconds), then:
 
 | Button | What happens |
 | --- | --- |
@@ -63,8 +70,8 @@ account, and tells payroll the year's total; the adviser reads the receipts.
 
 The company cannot take back money that is on a card. After the pot closes it gets back only what reached no card.
 
-Code: `lunch/`, `card/`, `open/`, `shared/` (Noir), `contracts/` (Soroban: the contract, the proof checker, a test-money
-faucet), `web/` (the pages and on-device proving, UltraHonk from Barretenberg 6.1.0).
+Code: `lunch/`, `card/`, `open/`, `shared/` (Noir), `contracts/` (Soroban: the contract, the proof checker, and for
+practice a test-money faucet and a contract that makes several calls in one transaction), `web/` (the pages and on-device proving, UltraHonk from Barretenberg 6.1.0).
 
 ## On Stellar testnet
 
@@ -94,7 +101,7 @@ neither receipt is in this project.
 | A lunch, cash-out or report, sent to confirmed | 4 to 11 seconds |
 | A lunch on chain | about 136 million of 400 million instructions |
 | A cash-out on chain | about 125 million |
-| The first page: until the first button, then "Get lunch money" | 40 to 50 seconds, then 20 to 30 |
+| The first page: until the first button, then "Get lunch money" | about 9 seconds, then 7 to 12, on the same laptop |
 
 ## What anyone sees
 
@@ -110,7 +117,8 @@ code and find the claim. The network server a browser talks to sees which entrie
 
 ## Limits
 
-- Austria only, and only receipts with a signed QR code. Not every seller issues them.
+- Austria only, and only receipts with a signed QR code. Not every seller issues them. Another country would need tills
+  that sign receipts and a public way to tell a real till's key from a made-up one.
 - A till cannot be forged without its key, but a dishonest shop can sign a sale that never happened.
 - The proof cannot show who paid at the till: a found or borrowed receipt can be claimed.
 - A receipt lists no items, so alcohol and the like cannot be excluded.
@@ -132,7 +140,7 @@ code and find the claim. The network server a browser talks to sees which entrie
 ## Not done
 
 On one Android phone (Redmi Note 12 5G, Chrome) the first page and scanning a practice receipt's QR code off a laptop
-screen work; there the lunch button, two proofs and the send, took 37 seconds. Not tried: iPhone, Safari, Firefox,
+screen work; it has not been timed there since the page was made faster. Not tried: iPhone, Safari, Firefox,
 scanning a printed receipt, and passkeys on a real fingerprint sensor (only a simulated one).
 
 ## Develop
@@ -144,6 +152,9 @@ node scripts/replay.mjs      # the whole story on testnet, writes evidence.json
 node scripts/deploy.mjs      # a fresh copy of everything, writes web/config.json (needs Rust and the Stellar CLI)
 scripts/circuit.sh           # rebuild the circuits (needs Noir 1.1.0 and Barretenberg 6.1.0)
 ```
+
+GitHub runs both test suites on every push, and rebuilds the circuits to check that the committed proving files and keys
+come from this source.
 
 ## Licence
 
