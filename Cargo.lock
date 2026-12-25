@@ -230,15 +230,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "bonafide"
-version = "0.1.0"
-dependencies = [
- "ed25519-dalek",
- "soroban-poseidon",
- "soroban-sdk",
-]
-
-[[package]]
 name = "bs58"
 version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2001,6 +1992,15 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "tillseal"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "soroban-poseidon",
+ "soroban-sdk",
 ]
 
 [[package]]

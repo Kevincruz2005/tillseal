@@ -1,9 +1,9 @@
-# Bonafide
+# TillSeal
 
 A company locks trip money. Anna scans an Austrian receipt, her phone proves privately that it is real, and she is
 paid in seconds. AI can fake a photo of a receipt, but not the signature from the shop's till.
 
-Austrian tills must sign every receipt (the RKSV law) and print the signature as a QR code. Bonafide checks that
+Austrian tills must sign every receipt (the RKSV law) and print the signature as a QR code. TillSeal checks that
 signature inside a zero-knowledge proof, so a Stellar contract can pay without the receipt ever being published.
 
 It is for companies that pay back travel costs for trips in Austria. It runs on Stellar's **test network** with
@@ -11,7 +11,7 @@ It is for companies that pay back travel costs for trips in Austria. It runs on 
 
 ## How to run
 
-Open **<https://bonafide-five.vercel.app>**. Or run it yourself: it needs Node 22.12 or newer and, from a fresh copy, one
+Open **<https://tillseal-five.vercel.app>**. Or run it yourself: it needs Node 22.12 or newer and, from a fresh copy, one
 command (no settings, keys or environment variables):
 
 ```sh
@@ -58,7 +58,7 @@ pages and on-device proving, UltraHonk from Barretenberg 6.1.0).
 | Proof checker | `CDZR7NE4QFEESAH2KF5UOQX466JTJZV6JG4QAZ32BEKCV6J7XPI2CCG3` |
 | Test euro (TEUR) | `CAJRV4MLQSNUQLYUDJL53EEKZYU2HCSXHVGONPTA3MDCM4W3OBKDL5OI` |
 
-The other addresses are in `web/config.json`. The two copies of Bonafide and the proof checker have no admin and cannot be upgraded. The test euro's only admin is
+The other addresses are in `web/config.json`. The two copies of TillSeal and the proof checker have no admin and cannot be upgraded. The test euro's only admin is
 the faucet, which can do nothing but make more of it. [`evidence.json`](evidence.json)
 links the transactions of one full run: payments, an approval, a refusal by the company and four refusals by the contract.
 

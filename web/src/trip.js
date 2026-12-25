@@ -14,15 +14,15 @@ const pot = Number(params.get("pot") ?? NaN);
 let id, fees, wallet, invite, trip, proven, unlisted;
 
 function feeAccount() {
-  const stored = localStorage.getItem("bonafide.fees");
+  const stored = localStorage.getItem("tillseal.fees");
   if (stored) return Keypair.fromSecret(stored);
   const keypair = Keypair.random();
-  localStorage.setItem("bonafide.fees", keypair.secret());
+  localStorage.setItem("tillseal.fees", keypair.secret());
   return keypair;
 }
 
 async function start() {
-  id = chain.config[kind]?.bonafide;
+  id = chain.config[kind]?.tillseal;
   try {
     invite = Keypair.fromSecret(params.get("k"));
   } catch {
@@ -50,7 +50,7 @@ async function signedIn() {
 }
 
 onPress($("#create"), $("#sign-out"), async (box) => {
-  const made = await wallet.createWallet("Bonafide", `Traveller ${new Date().toLocaleDateString("en-GB")}`, { autoSubmit: true });
+  const made = await wallet.createWallet("TillSeal", `Traveller ${new Date().toLocaleDateString("en-GB")}`, { autoSubmit: true });
   chain.walletResult(made.submitResult, id);
   box.replaceChildren();
   await signedIn();
@@ -79,7 +79,7 @@ onPress($("#signin"), $("#sign-out"), async (box) => {
 
 // ---- the trip ----
 
-const joinedFlag = () => `bonafide.joined.${id}.${pot}.${wallet.contractId}`;
+const joinedFlag = () => `tillseal.joined.${id}.${pot}.${wallet.contractId}`;
 
 async function showTrip() {
   const who = wallet.contractId;

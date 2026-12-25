@@ -66,7 +66,7 @@ const issuer = ({ code, exponent, modulus }) => xdr.ScVal.scvMap(
 );
 
 const wasm = {};
-for (const name of ["verifier", "faucet", "bonafide"]) {
+for (const name of ["verifier", "faucet", "tillseal"]) {
   const code = read(`target/wasm32v1-none/release/${name}.wasm`);
   await send(admin, Operation.uploadContractWasm({ wasm: code }));
   wasm[name] = S.hash(code);
@@ -89,7 +89,7 @@ await send(mint, Operation.invokeContractFunction({ contract: token, function: "
 
 const practiceFile = JSON.parse(read("web/src/prover/practice-tills.json"));
 const official = JSON.parse(read("scripts/issuers.json")).issuers;
-const copy = (issuers) => create("bonafide", [address(token), address(verifier), xdr.ScVal.scvVec(issuers.map(issuer))]);
+const copy = (issuers) => create("tillseal", [address(token), address(verifier), xdr.ScVal.scvVec(issuers.map(issuer))]);
 const practice = await copy([practiceFile.issuer]);
 const real = await copy(official);
 
@@ -119,8 +119,8 @@ console.log(`${keys.length} entries kept for ${Math.floor((shortest * 5) / 86_40
 
 const config = {
   network, rpc, friendbot, verifier,
-  practice: { bonafide: practice, token, asset: `TEUR:${mint.publicKey()}`, faucet },
-  official: { bonafide: real },
+  practice: { tillseal: practice, token, asset: `TEUR:${mint.publicKey()}`, faucet },
+  official: { tillseal: real },
   passkey,
 };
 writeFileSync(new URL("web/config.json", root), JSON.stringify(config, null, 2) + "\n");

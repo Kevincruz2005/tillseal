@@ -61,9 +61,9 @@ test("20 practice tills, each certified by the practice issuer and holding its o
 });
 
 test("hashes like the circuit and the contract", async () => {
-  // ONE_TWO and ONE_TILL_ROOT in contracts/bonafide/src/test.rs
+  // ONE_TWO and ONE_TILL_ROOT in contracts/tillseal/src/test.rs
   assert.equal(hex(await hash(bytes32(1), bytes32(2))), "0x038682aa1cb5ae4e0a3f13da432a95c77c5c111f6f030faf9cad641ce1ed7383");
-  const till = readCertificate(file("../../contracts/bonafide/testdata/till.der"));
+  const till = readCertificate(file("../../contracts/tillseal/testdata/till.der"));
   const { root } = await treePath(hash, [await leafOf(hash, till, till.serial, 9)], 0);
   assert.equal(hex(root), "0x1d7074cf1cca3e264225b9be6e5b2d4105073ff14b289e5d699b77d755440bde");
 });
@@ -101,7 +101,7 @@ test("two proofs of one receipt share only its one-time code", async () => {
 const bb = process.env.BB ?? "bb";
 const noBb = spawnSync(bb, ["--version"]).status === 0 ? false : "bb not found (set BB=/path/to/bb)";
 test("the native checker accepts the proof, and no changed one", { skip: noBb }, () => {
-  const dir = mkdtempSync(join(tmpdir(), "bonafide-"));
+  const dir = mkdtempSync(join(tmpdir(), "tillseal-"));
   const verify = (publicInputs) => {
     writeFileSync(join(dir, "proof"), result.proof);
     writeFileSync(join(dir, "public_inputs"), publicInputs);

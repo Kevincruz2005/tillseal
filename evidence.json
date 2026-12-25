@@ -1,59 +1,59 @@
 {
-  "made": "2026-12-25T04:25:32.656Z",
+  "made": "2026-12-25T04:59:22.187Z",
   "network": "Stellar testnet",
   "contracts": {
-    "practice": "CDSBHLPP6RFU3LWOFPKAB23B3EZFH3KWBTQGCR36GGAY4ECR355BMEBX",
-    "official": "CAV2VO4MPQYWZMPYGATF4ED7YW2XX5A3Z5L5GGBDFSJ77SVB7RAWRK72",
-    "verifier": "CDZR7NE4QFEESAH2KF5UOQX466JTJZV6JG4QAZ32BEKCV6J7XPI2CCG3"
+    "practice": "CC7UUPCC4OHO7MT5C75TRXRRDYRDCBFCIUUVBRQGQKEXV2IXRWHEV2PT",
+    "official": "CCN3D5PHWKRCMTC2LQIDVUUZG5DVNU7ICV2KNUDTEHFRGNFE7UJZUPIA",
+    "verifier": "CCGXI7FRMDLFGZHO4ANGU2XUKVGPP7HELTGNE3ZQVTFZ7JR7JZST2GDQ"
   },
   "steps": [
     {
       "what": "company 1 locks 1000 TEUR for a trip",
-      "transaction": "https://stellar.expert/explorer/testnet/tx/5be9e36c526e426dccdda05470a18f059320adfd65bf88fdd5f86c2d30489fd6"
+      "transaction": "https://stellar.expert/explorer/testnet/tx/a1b0a02f4b235865b93e247248434959e5f1b83c7b2c28dabbb48675fa007192"
     },
     {
       "what": "company 2 locks 1000 TEUR for a trip",
-      "transaction": "https://stellar.expert/explorer/testnet/tx/0c444cf4d2efa9fc200869bfe9faf14d524ef811ba15f7454b92dbd5e8f2fc32"
+      "transaction": "https://stellar.expert/explorer/testnet/tx/83f57cdcd1cf7e3b34ad7db0da6c5ae164bd240b6dd07f7caacc78b75c7fdbbd"
     },
     {
       "what": "the traveller joins trip 1 with their link",
-      "transaction": "https://stellar.expert/explorer/testnet/tx/03dd97873dfcfbb0eb20b28b8d37c316aa18ff5ec5b68f4610c00feb923b6a49"
+      "transaction": "https://stellar.expert/explorer/testnet/tx/bed97efac54e52abd558945c028643811a09a6e3cbba207e6a572c484aec161a"
     },
     {
       "what": "the traveller joins trip 2 with their link",
-      "transaction": "https://stellar.expert/explorer/testnet/tx/a5809121572d504a1e9a7d987b4d43a72080d6d7499583bddbd553b6c3deef58"
+      "transaction": "https://stellar.expert/explorer/testnet/tx/78decb584bef7e87909b2888711a81fd64a39eaa6fdafe21f17ef03d530c0d8a"
     },
     {
       "what": "proof made on this computer",
-      "seconds": 6.6
+      "seconds": 6.9
     },
     {
       "what": "REFUSED: the same proof, asking for 200 instead of 20 (contract error 16)",
-      "transaction": "https://stellar.expert/explorer/testnet/tx/4c28d716994c534399787f59be0cac09d081fbc2658795de5f007511fcb3bf28"
+      "transaction": "https://stellar.expert/explorer/testnet/tx/f12de9b65cf45f648356e7828fc974216d2dc2b7ece97132a112ec4a6e2b3a1e"
     },
     {
       "what": "PAID: a 20 TEUR receipt",
-      "seconds": 3.5,
-      "instructions": 113376356,
-      "transaction": "https://stellar.expert/explorer/testnet/tx/98393d12a3c4bcccef6a1dc651db122c51c0244f7f50631ab7301a86b2716afd"
+      "seconds": 3.7,
+      "instructions": 113401026,
+      "transaction": "https://stellar.expert/explorer/testnet/tx/2c3c5e5888814e4bf2c4c994ddb86f341abfe71de1f09ea0cd698eacbf3607eb"
     },
     {
       "what": "REFUSED: the same receipt at a company that refuses the first one's (contract error 13)",
-      "transaction": "https://stellar.expert/explorer/testnet/tx/2711cdec49ce2a4137e59200cb66390bee5601b00cfdcc2f5f451181c16a4aa0"
+      "transaction": "https://stellar.expert/explorer/testnet/tx/aa624ae23ba7cf20104721d9028f399774986a72ff54d42203e46ff4f17693e0"
     },
     {
       "what": "REFUSED: the same receipt again at the first company (contract error 13)",
-      "transaction": "https://stellar.expert/explorer/testnet/tx/f9ce7aceb6e8abd3a9751891305de10e7d13511db8d313e6397cd9034c2e62b5"
+      "transaction": "https://stellar.expert/explorer/testnet/tx/db832344e56be378a141dce718806eb1fc502ba7be557f3bdb9845b67efe3833"
     },
     {
       "what": "REFUSED: a receipt from ten days ago, honestly proved (contract error 10)",
-      "transaction": "https://stellar.expert/explorer/testnet/tx/9d468d6a2f88751e5151f76a4b7953065f80e232923b30a0bab4326b101cb119"
+      "transaction": "https://stellar.expert/explorer/testnet/tx/4a45e4f88c26c9dc58bef267ced0580ff2aec7d9e282b17bad161f3c245f8a71"
     },
     {
       "what": "60 TEUR is over the 50 limit: it waits",
       "seconds": 8,
-      "instructions": 113193517,
-      "transaction": "https://stellar.expert/explorer/testnet/tx/7c00f457fb023d64821df403040de449ad7fab884e202ab1e534d1328f369165"
+      "instructions": 113167640,
+      "transaction": "https://stellar.expert/explorer/testnet/tx/ab553d7462a3849f2cf59798b99090ae89ccd0ec28db9867dc467de2c2e09995"
     },
     {
       "what": "the company unlocks its copy of the receipt: it is the one the till printed"
@@ -63,17 +63,17 @@
     },
     {
       "what": "the company says no",
-      "transaction": "https://stellar.expert/explorer/testnet/tx/24cf817fc7641937e5cde5cd35599ac8d03e5f18b0baf49fe9a54f0216271d13"
+      "transaction": "https://stellar.expert/explorer/testnet/tx/719f57d23dbd310c208c162164c4679f4091f3d37793c706f7b78c2c6d154dab"
     },
     {
       "what": "the receipt is free again and claimed again",
       "seconds": 7.8,
-      "instructions": 113178849,
-      "transaction": "https://stellar.expert/explorer/testnet/tx/bad25dbafefec9daf2a1996cfa4a8b3b44dfd33bc2947a3630bc89e328177af7"
+      "instructions": 113167640,
+      "transaction": "https://stellar.expert/explorer/testnet/tx/fc7e5dc62a48513d396d6e48b86399fdd0db4e5886136901e62d08d101c1b539"
     },
     {
       "what": "the company says yes: paid",
-      "transaction": "https://stellar.expert/explorer/testnet/tx/0c6e09249f312da13b3eb6b0fb27aed425f8b5f761fbeaea8b611cc78e360395"
+      "transaction": "https://stellar.expert/explorer/testnet/tx/df855c5484734e9772bb74bb2f58da223381d5cf91668ac04360c6734e95eda4"
     },
     {
       "what": "the official copy refuses a practice till (contract error 2, simulated)"

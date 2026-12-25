@@ -1,5 +1,5 @@
 #![no_std]
-//! Bonafide pays people back for receipts that an Austrian till sealed, without publishing the receipt.
+//! TillSeal pays people back for receipts that an Austrian till sealed, without publishing the receipt.
 //! A company locks money for a trip. A traveller proves in zero knowledge that a listed till sealed a receipt for
 //! that amount inside the trip, and is paid. The contract never sees the receipt.
 use soroban_sdk::{
@@ -188,10 +188,10 @@ fn give_back(e: &Env, pot: u32, number: u32, mut p: Pot, mut claim: Claim) {
 }
 
 #[contract]
-pub struct Bonafide;
+pub struct TillSeal;
 
 #[contractimpl]
-impl Bonafide {
+impl TillSeal {
     pub fn __constructor(e: Env, token: Address, verifier: Address, issuers: Vec<Issuer>) {
         e.storage().instance().set(&Key::Token, &token);
         e.storage().instance().set(&Key::Verifier, &verifier);

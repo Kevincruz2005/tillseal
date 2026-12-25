@@ -99,7 +99,7 @@ fn invite(e: &Env, k: &SigningKey) -> BytesN<32> {
 
 struct World<'a> {
     e: Env,
-    c: BonafideClient<'a>,
+    c: TillSealClient<'a>,
     token: Address,
     verifier: Address,
     company: Address,
@@ -115,7 +115,7 @@ impl<'a> World<'a> {
         e.ledger().set_timestamp(NOON);
         let token = e.register_stellar_asset_contract_v2(Address::generate(&e)).address();
         let verifier = e.register(fake::Fake, ());
-        let c = BonafideClient::new(&e, &e.register(Bonafide, (&token, &verifier, issuers(&e))));
+        let c = TillSealClient::new(&e, &e.register(TillSeal, (&token, &verifier, issuers(&e))));
         c.add_till(&9, &bytes(&e, TILL));
         let (company, ana) = (Address::generate(&e), Address::generate(&e));
         StellarAssetClient::new(&e, &token).mint(&company, &(1_000_000 * CENT));
@@ -300,7 +300,7 @@ fn no_byte_of_a_certificate_can_change() {
 #[test]
 fn an_empty_list_accepts_nothing() {
     let w = World::new();
-    let c = BonafideClient::new(&w.e, &w.e.register(Bonafide, (&w.token, &w.verifier, issuers(&w.e))));
+    let c = TillSealClient::new(&w.e, &w.e.register(TillSeal, (&w.token, &w.verifier, issuers(&w.e))));
     assert_eq!((c.tills(), c.root()), (0, BytesN::from_array(&w.e, &[0; 32])));
     let pot = c.open(&w.company, &w.terms());
     let k = key(1);
@@ -1032,7 +1032,7 @@ mod forward {
     }
 }
 
-/// `stellar contract build && cargo test -p bonafide measure -- --ignored --nocapture`
+/// `stellar contract build && cargo test -p tillseal measure -- --ignored --nocapture`
 #[test]
 #[ignore = "needs the built wasm"]
 fn measure() {
@@ -1057,9 +1057,9 @@ fn measure() {
     let token = e.register_stellar_asset_contract_v2(Address::generate(&e)).address();
     let real = e.register(wasm("verifier").as_slice(), ());
     let verifier = e.register(forward::Forward, (&real,));
-    let contract = wasm("bonafide");
-    std::println!("bonafide.wasm: {} bytes", contract.len());
-    let c = BonafideClient::new(&e, &e.register(contract.as_slice(), (&token, &verifier, issuers(&e))));
+    let contract = wasm("tillseal");
+    std::println!("tillseal.wasm: {} bytes", contract.len());
+    let c = TillSealClient::new(&e, &e.register(contract.as_slice(), (&token, &verifier, issuers(&e))));
     c.add_till(&9, &bytes(&e, TILL));
     show("add_till, first, exponent 65537");
     c.add_till(&8, &bytes(&e, CAFE));

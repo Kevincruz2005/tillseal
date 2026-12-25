@@ -4,8 +4,8 @@ import { parseReceipt, vienna } from "./receipt.js";
 import { $, day, el, hex, money, onPress, ready, short, showError, toCents, txLink, when } from "./ui.js";
 
 const { Keypair, TEUR } = chain;
-const KEY = "bonafide.company"; // { key: "S…", secret: "0x…" }
-const TRIPS = "bonafide.trips"; // [{ kind, contract, company, pot, invites: ["S…"] }]
+const KEY = "tillseal.company"; // { key: "S…", secret: "0x…" }
+const TRIPS = "tillseal.trips"; // [{ kind, contract, company, pot, invites: ["S…"] }]
 const load = (name, otherwise) => JSON.parse(localStorage.getItem(name)) ?? otherwise;
 const save = (name, value) => localStorage.setItem(name, JSON.stringify(value));
 
@@ -167,13 +167,13 @@ async function tripCard(trip) {
 }
 
 async function showTrips() {
-  const mine = load(TRIPS, []).filter((t) => t.company === me.keypair.publicKey() && t.contract === chain.config[t.kind]?.bonafide);
+  const mine = load(TRIPS, []).filter((t) => t.company === me.keypair.publicKey() && t.contract === chain.config[t.kind]?.tillseal);
   const cards = await Promise.all(mine.map((t) => tripCard(t)));
   $("#trips").replaceChildren(...(cards.length ? cards.reverse() : [el("p", { className: "muted" }, "No trips yet.")]));
 }
 
 if (ready()) {
-  if (chain.config.official?.bonafide) $("#form select").append(el("option", { value: "official" }, "Real Austrian receipts (paid in test money)"));
+  if (chain.config.official?.tillseal) $("#form select").append(el("option", { value: "official" }, "Real Austrian receipts (paid in test money)"));
   const today = vienna().slice(0, 10);
   $("#form").elements.first.value = today;
   $("#form").elements.last.value = vienna(-7).slice(0, 10);

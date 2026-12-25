@@ -56,7 +56,7 @@ const network = () => config.network;
 const http = () => ({ allowHttp: config.rpc.startsWith("http:") });
 export const server = () => new rpc.Server(config.rpc, http());
 
-export const contractId = (kind) => config[kind].bonafide;
+export const contractId = (kind) => config[kind].tillseal;
 // shortcut: config.json names no token for "official", so it is taken to use the practice token; add official.token if not.
 export const tokenId = (kind) => config[kind].token ?? config.practice.token;
 
@@ -286,7 +286,7 @@ export async function passkeyWallet(fees) {
     deployerSecret: fees.secret(), // never the kit's shared default deployer
     storage: new IndexedDBStorage(),
     sessionExpiryMs: 90 * 86_400_000, // longer than the longest trip
-    rpName: "Bonafide",
+    rpName: "TillSeal",
   });
 }
 
