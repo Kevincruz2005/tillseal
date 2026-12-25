@@ -212,8 +212,10 @@ onPress($("#prove"), $("#prove-out"), async (box, status) => {
   box.replaceChildren(el("p", { className: "good" },
     `Proof ready for ${money(amount)}. `,
     amount > trip.terms.per_receipt ? "This is over the limit: it will wait for the company." : "This is within the limit: it is paid at once.",
-    ` The public record will show that the shop is one of the ${listed} tills listed so far.`,
-    listed < 10 ? " That is very few: someone could work out which." : "",
+    listed === 1
+      ? " Only one till is listed, so the public record will show which shop this was."
+      : ` The public record will show that the shop is one of the ${listed} tills listed so far.`,
+    listed > 1 && listed < 10 ? " That is very few: someone could work out which." : "",
   ));
   $("#claim").disabled = false;
 }, () => [$("#prove"), $("#ring")]);

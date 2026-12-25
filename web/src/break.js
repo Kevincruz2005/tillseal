@@ -51,10 +51,7 @@ async function setup() {
   }
   joining.done("The traveller joined both trips.", joined.hash);
 
-  const listing = step("Making sure the practice till is on the public till list…");
   const certificate = base64Bytes(till.certificate);
-  await chain.ensureTill(id, till.issuer, certificate, traveller);
-  listing.done("The practice till is on the list.");
 
   Object.assign(state, { id, till, certificate, traveller, companies, paid: undefined, twin: undefined });
   buttons.forEach((button) => (button.disabled = false));
@@ -84,10 +81,10 @@ function steps(box) {
   return log(list);
 }
 
-function refused(box, { hash, error }, explanation) {
+function refused(box, { hash, error }, expected, explanation) {
   box.append(
     el("p", { className: "bad" }, `Refused: ${error.message}`),
-    el("p", {}, explanation),
+    error.code === expected && el("p", {}, explanation),
     el("p", {}, txLink(hash, "See the refused transaction on stellar.expert")),
   );
 }
@@ -126,7 +123,7 @@ onPress($("#more"), $("#more-out"), async (box) => {
   s = step("Sending the same proof, claiming €200.00…");
   const result = await chain.sendRefused(state.id, "claim", { ...args, receipt: { ...args.receipt, cents: 20000n } }, state.traveller, data);
   s.done("The contract answered.");
-  refused(box, result, "The proof says 2000 cents. The contract builds the numbers to check from the claim itself, so another amount does not fit the proof.");
+  refused(box, result, 16, "The proof says 2000 cents. The contract builds the numbers to check from the claim itself, so another amount does not fit the proof.");
 }, group);
 
 onPress($("#twice"), $("#twice-out"), async (box) => {
@@ -136,7 +133,7 @@ onPress($("#twice"), $("#twice-out"), async (box) => {
   // shortcut: the proof covers today's claim window; after midnight in Austria, press "Get paid" again.
   const result = await chain.sendRefused(state.id, "claim", args, state.traveller, data);
   s.done("The contract answered.");
-  refused(box, result, "The second company's pot names the first in its terms, so it also refuses every receipt the first one paid.");
+  refused(box, result, 13, "The second company's pot names the first in its terms, so it also refuses every receipt the first one paid.");
 }, group);
 
 onPress($("#old"), $("#old-out"), async (box) => {
@@ -162,7 +159,7 @@ onPress($("#old"), $("#old-out"), async (box) => {
   s = step("Sending the claim…");
   const result = await chain.sendRefused(id, "claim", chain.proofArgs(pot, who, proof, from, to), traveller, state.twin.data);
   s.done("The contract answered.");
-  refused(box, result, "The proof is honest about the date. The contract only takes claims about today and the two days before.");
+  refused(box, result, 10, "The proof is honest about the date. The contract only takes claims about today and the two days before.");
 }, group);
 
 const stamp = (n) => String(n).replace(/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)$/, "$1-$2-$3 $4:$5");
