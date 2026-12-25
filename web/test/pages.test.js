@@ -33,3 +33,24 @@ test("names the contract that refused", async () => {
   assert.equal(simulationError(line(mine, 10) + line(token, 10), mine).other, token);
   assert.match(new Refused({ code: 13, text: "" }).message, /already used/);
 });
+
+test("funds an account through a lost answer and a server that lags behind", async () => {
+  const { friendbot, Keypair } = await load("chain");
+  const known = { key: "AAAAAAAAAADHm0Qp0+7PQU+jflJiBtK21zWzs9oJ/YWqdlLYqT483g==", lastModifiedLedgerSeq: 1,
+    xdr: "AAAAAAAAAADHm0Qp0+7PQU+jflJiBtK21zWzs9oJ/YWqdlLYqT483gAAABdIdhPjAGIsAAAAAAIAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAADAAAAAABiLA0AAAAAay4+LA==" };
+  const real = globalThis.fetch;
+  let asked = 0, looked = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url.url ?? url).includes("friendbot")) {
+      if (++asked === 1) throw new TypeError("fetch failed");
+      return new Response("{}");
+    }
+    return Response.json({ jsonrpc: "2.0", id: 1, result: { latestLedger: 1, entries: ++looked < 4 ? [] : [known] } });
+  };
+  try {
+    await friendbot(Keypair.random());
+  } finally {
+    globalThis.fetch = real;
+  }
+  assert.deepEqual([asked, looked], [2, 4]);
+});

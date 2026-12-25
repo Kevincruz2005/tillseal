@@ -208,12 +208,22 @@ export function decodeCall(envelope) {
 
 // ---- throwaway accounts and test money ----
 
-export async function friendbot(keypair) {
-  const response = await fetch(`${config.friendbot}?addr=${keypair.publicKey()}`);
-  if (!response.ok) throw new Error(`Friendbot, which hands out test XLM, answered ${response.status}. Try again in a moment.`);
-}
-
 export const exists = (keypair) => server().getAccount(keypair.publicKey()).then(() => true, () => false);
+
+/** Funds a new account and returns once the RPC server knows it, which can be a few seconds after friendbot answers. */
+export async function friendbot(keypair) {
+  let status = "nothing";
+  for (let tries = 1; tries <= 4; tries++) {
+    // Asking again is safe: an account is only funded once, and a lost answer may still have funded it.
+    const response = await fetch(`${config.friendbot}?addr=${keypair.publicKey()}`).catch(() => undefined);
+    status = response?.status ?? status;
+    for (let looks = 0; looks < (response?.ok ? 10 : 1); looks++) {
+      if (await exists(keypair)) return;
+      await wait(1000);
+    }
+  }
+  throw new Error(`Friendbot, which hands out test XLM, answered ${status}. Try again in a moment.`);
+}
 
 export function trust(keypair) {
   return inTurn(keypair.publicKey(), async () => {
