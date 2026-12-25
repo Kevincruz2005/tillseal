@@ -179,9 +179,9 @@ onPress($("#claim"), $("#claim-out"), async (box) => {
   if (receipt.cents <= 0n) throw new Error("There is nothing paid on this receipt.");
   const certificate = await certificateFor(receipt);
   box.append(el("p", {}, "Making the proof on this device…"));
-  const args = await chain.proveLunch({ kit, id, pot, worker, qr, certificate, issuer: receipt.issuer });
+  const [args, by] = await Promise.all([chain.proveLunch({ kit, id, pot, worker, qr, certificate, issuer: receipt.issuer }), chain.sender()]);
   box.append(el("p", {}, "Sending it from a brand-new account…"));
-  const { hash } = await chain.invoke(id, "claim", args, await chain.sender());
+  const { hash } = await chain.invoke(id, "claim", args, by);
   box.replaceChildren(el("p", { className: "good" }, `${cents(args.lunch.cents)} added to your card. `, txLink(hash)));
   await show();
 }, cardButtons);
@@ -193,16 +193,16 @@ onPress($("#cash"), $("#cash-out"), async (box) => {
   const amount = toCents($("#cash-amount").value);
   if (!StrKey.isValidEd25519PublicKey(to) && !StrKey.isValidContract(to)) throw new Error("That is not a G… or C… address.");
   if (!amount) throw new Error("Enter an amount such as 5.00.");
-  const args = await chain.proveSpend({ kit, id, pot, worker, to, cents: amount });
-  const { hash } = await chain.invoke(id, "spend", args, await chain.sender());
+  const [args, by] = await Promise.all([chain.proveSpend({ kit, id, pot, worker, to, cents: amount }), chain.sender()]);
+  const { hash } = await chain.invoke(id, "spend", args, by);
   box.replaceChildren(el("p", { className: "good" }, `${cents(amount)} sent. `, txLink(hash)));
   await show();
 }, cardButtons);
 
 onPress($("#report"), $("#report-out"), async (box) => {
   const [{ company }, total] = [info, state.total];
-  const args = await chain.proveSpend({ kit, id, pot, worker, to: company, report: true });
-  const { hash } = await chain.invoke(id, "spend", args, await chain.sender());
+  const [args, by] = await Promise.all([chain.proveSpend({ kit, id, pot, worker, to: company, report: true }), chain.sender()]);
+  const { hash } = await chain.invoke(id, "spend", args, by);
   box.replaceChildren(el("p", { className: "good" }, `Sent: ${cents(total)}. `, txLink(hash)));
   await show();
 }, cardButtons);

@@ -1,6 +1,7 @@
 // Every call to the network.
-import { Asset, BASE_FEE, Keypair, Operation, StrKey, TransactionBuilder, contract, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { Address, Asset, BASE_FEE, Keypair, Operation, StrKey, TransactionBuilder, contract, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { config } from "./config.js";
+import { hex } from "./prover/receipt.js";
 import { parseReceipt, weekday } from "./receipt.js";
 
 export { config, Keypair, StrKey };
@@ -86,7 +87,16 @@ export async function client(id, keypair) {
 export async function build(id, fn, args, keypair) {
   const c = await client(id, keypair);
   const options = { fee: "1000000", timeoutInSeconds: 90 };
-  const at = await (args ? c[fn](args, options) : c[fn](options));
+  let at;
+  for (let tries = 1; !at; tries++) {
+    try {
+      at = await (args ? c[fn](args, options) : c[fn](options));
+    } catch (error) {
+      // The public server says this when many ask at once; a simulation changes nothing, so asking again is safe.
+      if (tries === 6 || !/queue full|retry later/i.test(error.message)) throw error;
+      await wait(500 * tries);
+    }
+  }
   if (at.simulation?.error) throw new Refused(simulationError(at.simulation.error, id));
   return at;
 }
@@ -94,19 +104,20 @@ export async function build(id, fn, args, keypair) {
 const value = (result) => (result?.unwrap ? result.unwrap() : result);
 export const read = async (id, fn, args) => value((await build(id, fn, args)).result);
 
-/** Sends a call that needs only this account's signature. */
+/** Sends a call that needs only this account's signature. `data` in the answer is its footprint. */
 export function invoke(id, fn, args, keypair) {
   return inTurn(keypair.publicKey(), async () => {
     // Pot, claim and card places are counted on chain: if someone else takes ours after the simulation, the transaction
     // fails and changes nothing. A fresh simulation gets the next one, or raises the real refusal. The proof stays good.
     for (let tries = 1; ; tries++) {
       const at = await build(id, fn, args, keypair);
-      const sent = await at.signAndSend();
-      const hash = sent.sendTransactionResponse?.hash;
-      const status = sent.getTransactionResponse?.status;
-      if (status === "SUCCESS") return { hash, value: value(sent.result) };
+      const data = at.simulationData.transactionData;
+      await at.sign();
+      // Not the SDK's signAndSend: it looks for the result ever more slowly, this looks once a second.
+      const { hash, got } = await submit(server(), at.signed);
+      if (got.status === "SUCCESS") return { hash, data, value: value(at.options.parseResultXdr(got.returnValue)) };
       // Only a confirmed failure is sent again: an unconfirmed one may still go through.
-      if (status !== "FAILED" || tries === 5) throw Object.assign(new Error(`Transaction ${status ?? "not confirmed"}.`), { hash });
+      if (got.status !== "FAILED" || tries === 5) throw Object.assign(new Error("The transaction failed or is not confirmed yet."), { hash });
     }
   });
 }
@@ -114,6 +125,13 @@ export function invoke(id, fn, args, keypair) {
 /** The ledger footprint and resource fee of an honest call that would pass now. */
 export async function footprint(id, fn, args, keypair) {
   return (await build(id, fn, args, keypair)).simulationData.transactionData;
+}
+
+/** A footprint with some 32-byte codes in its keys replaced: [from, to] pairs. No entry may be in it twice. */
+export function patchFootprint(data, pairs) {
+  const swapped = pairs.map((pair) => pair.map((code) => hex(code).slice(2)))
+    .reduce((text, [from, to]) => (text.includes(to) ? text : text.replaceAll(from, to)), data.toXdr("hex"));
+  return xdr.SorobanTransactionData.fromXdr(swapped, "hex");
 }
 
 function diagnosticCode(events = [], id) {
@@ -266,12 +284,48 @@ export async function ensureTill(id, issuer, certificate, kind, operator) {
 // ---- the worker's card ----
 // `kit` is a proving session from prover/index.js; `worker` is the secret that never leaves the device.
 
-/** Takes up an invite link's secret key: gives the worker an empty card. `by` sends it; a new account if not given. */
-export async function joinPot({ kit, id, pot, worker, invite, by }) {
+/** Takes up an invite link's secret key: gives the worker an empty card. A new account sends it. */
+export async function joinPot({ kit, id, pot, worker, invite }) {
   const { owner, salt } = await kit.joining(worker);
-  const message = await read(id, "invitation", { pot, owner, salt });
+  const [message, from] = await Promise.all([read(id, "invitation", { pot, owner, salt }), sender()]);
   const args = { pot, invite: invite.rawPublicKey(), signature: invite.sign(message), owner, salt };
-  return invoke(id, "join", args, by ?? (await sender()));
+  return invoke(id, "join", args, from);
+}
+
+/**
+ * A company with 1,000 TEUR, its pot, and a card for each worker, in one transaction: `terms.invites` must be the public
+ * keys of `invites`, one for each of `workers`. Everything is prepared while `funded` brings the company its first XLM.
+ */
+export async function practicePot({ kit, id, company, funded, terms, invites, workers }) {
+  const { batch, token, faucet } = config.practice;
+  const by = company.publicKey();
+  const cards = await Promise.all(workers.map((worker) => kit.joining(worker)));
+  for (let tries = 1; ; tries++) {
+    // The links sign the pot's number before the pot exists. If someone else's pot takes the number first, nothing in
+    // this transaction happens, and the next number is tried.
+    const pot = await nextPot(id);
+    const joins = await Promise.all(cards.map(async ({ owner, salt }, i) => {
+      const signature = invites[i].sign(await read(id, "invitation", { pot, owner, salt }));
+      return [id, "join", { pot, invite: invites[i].rawPublicKey(), signature, owner, salt }];
+    }));
+    // By hand: the SDK's own description of a token does not know `trust` yet.
+    const trustline = [token, "trust", [new Address(by).toScVal()]];
+    const calls = [trustline, ...await Promise.all([[faucet, "drip", { to: by }], [id, "open", { company: by, terms }], ...joins]
+      .map(async ([contract, fn, args]) => [contract, fn, (await client(contract)).spec.funcArgsToScVals(fn, args)]))];
+    await Promise.all([funded, client(batch)]);
+    try {
+      return { pot, hash: (await invoke(batch, "run", { by, calls }, company)).hash };
+    } catch (error) {
+      if (tries === 10 || (await nextPot(id)) === pot) throw error;
+    }
+  }
+}
+
+/** The number the next pot will get. */
+async function nextPot(id) {
+  const entry = await server().getContractData(id, xdr.ScVal.scvLedgerKeyContractInstance());
+  const pots = entry.val.contractData.val.instance.storage.find(({ key }) => scValToNative(key)[0] === "Pots");
+  return pots ? scValToNative(pots.val) : 0;
 }
 
 /** The card as it is now: how often it was used, this year's total and what is on it. */

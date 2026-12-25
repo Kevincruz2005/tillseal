@@ -158,7 +158,10 @@ async function setup() {
  */
 export async function session() {
   const bb = await prover();
-  let ready;
+  // The setup points load at once, while the page waits for the network. A failed load is tried again by the next proof.
+  let points;
+  const ready = () => (points ??= setup().then((s) => bb.call("SrsInitSrs", s)).catch((e) => ((points = undefined), Promise.reject(e))));
+  ready().catch(() => {});
   const hash = async (a, b) => (await bb.call("Poseidon2Hash", { inputs: [a, b] })).hash;
   const keys = async (worker) => {
     const secret = bytes32(secretNumber(worker));
@@ -199,7 +202,7 @@ export async function session() {
   async function run(name, inputs) {
     const circuit = await circuitFile[name]();
     const { witness, returnValue } = await execute(circuit, inputs);
-    await (ready ??= setup().then((s) => bb.call("SrsInitSrs", s)));
+    await ready();
     const r = await bb.call("CircuitProve", {
       circuit: {
         name,

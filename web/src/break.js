@@ -20,32 +20,26 @@ async function setup() {
   if (!tillOf(1) || !tillOf(2) || !tillOf(0)) throw new Error("The practice tills (web/src/prover/practice-tills.json) are missing.");
   const { adviserKey, randomSecret, session } = await import("./prover/index.js");
 
-  let s = step("Creating a company with test money…");
-  const [company, probe, kit] = await Promise.all([chain.newAccount({ money: true }), chain.sender(), state.kit ?? session()]);
+  let s = step("Creating a company and its tax adviser's key…");
+  const company = Keypair.random(), funded = chain.friendbot(company), probe = chain.sender();
+  for (const made of [funded, probe]) made.catch(() => {}); // awaited below
+  spareSender();
+  const [kit, adviser] = await Promise.all([state.kit ?? session(), adviserKey(randomSecret())]);
   state.kit = kit;
-  const adviser = await adviserKey(randomSecret());
-  s.done("A company with 1,000 TEUR, and its tax adviser's key.");
+  s.done("A company, and its tax adviser's key.");
 
-  s = step("The company locks 500 TEUR for lunches: up to €8 a day at restaurants, €2 at grocery shops…");
+  s = step("The company locks 500 TEUR for lunches: up to €8 a day at restaurants, €2 at grocery shops. Ana, Ben and Cleo each take up a link and get an empty card…");
   const invites = [Keypair.random(), Keypair.random(), Keypair.random()];
   const terms = {
     ...practiceDays(), meal: 800n, grocery: 200n, budget: 500n * TEUR, invites: invites.map((k) => k.rawPublicKey()),
     weekdays: 127, days_off: [], also_refuses: [], adviser_key: adviser.publicKey,
   };
-  const { value: pot, hash } = await chain.invoke(id, "open", { company: company.publicKey(), terms }, company);
-  s.done(`Pot number ${pot} is open.`, hash);
-
   const workers = { ana: randomSecret(), ben: randomSecret(), cleo: randomSecret() };
-  const join = async (name, i) => {
-    const who = name[0].toUpperCase() + name.slice(1);
-    const s = step(`${who} takes up a link and gets an empty card…`);
-    const joined = await chain.joinPot({ kit, id, pot, worker: workers[name], invite: invites[i], by: probe });
-    s.done(`${who} has a card. Only ${who}'s device can read it.`, joined.hash);
-  };
-  // All three before any button: a proof made against a list holding only Ana's card would point at Ana.
-  for (const [i, name] of Object.keys(workers).entries()) await join(name, i);
+  // All three have a card before any button works: a proof made against a list holding only Ana's would point at Ana.
+  const { pot, hash } = await chain.practicePot({ kit, id, company, funded, terms, invites, workers: Object.values(workers) });
+  s.done(`Pot number ${pot} is open, with 500 of the company's 1,000 TEUR. Ana, Ben and Cleo have a card that only their own device can read.`, hash);
 
-  Object.assign(state, { id, pot, probe, adviser, workers, paid: undefined });
+  Object.assign(state, { id, pot, probe: await probe, adviser, workers, paid: undefined, wallet: undefined });
   buttons.forEach((button) => (button.disabled = false, delete button.dataset.spent));
 }
 
@@ -62,17 +56,24 @@ function steps(box) {
   return log(list);
 }
 
-/** A practice till rings up `amount` cents for this worker, and the device proves it. */
-async function prove(name, kind, amount) {
+/** A practice till rings up `amount` cents for this worker, and the device proves it for the card as it is, or as given. */
+async function prove(name, kind, amount, card) {
   const till = tillOf(kind), qr = await practiceReceipt(till, amount);
   const args = await chain.proveLunch({
-    kit: state.kit, id: state.id, pot: state.pot, worker: state.workers[name], qr, certificate: base64Bytes(till.certificate), issuer: till.issuer,
+    kit: state.kit, id: state.id, pot: state.pot, worker: state.workers[name], qr, certificate: base64Bytes(till.certificate), issuer: till.issuer, card,
   });
   return { args, qr };
 }
 /** An honest claim's footprint: a refused call cannot be simulated and borrows one. */
 const footprint = (args) => chain.footprint(state.id, "claim", args, state.probe);
-const send = async (fn, args) => (await chain.invoke(state.id, fn, args, await chain.sender())).hash;
+/** The next brand-new account is made while the visitor reads: each still sends one thing only. */
+const spareSender = () => (state.spare = chain.sender()).catch(() => {});
+async function send(fn, args) {
+  const by = await state.spare.catch(() => chain.sender());
+  spareSender();
+  return chain.invoke(state.id, fn, args, by);
+}
+const wallet = () => (state.wallet ??= chain.newAccount().catch((error) => ((state.wallet = undefined), Promise.reject(error))));
 const card = (name) => chain.cardState({ kit: state.kit, id: state.id, pot: state.pot, worker: state.workers[name] });
 
 async function refuse(box, args, data, expected, explanation) {
@@ -88,18 +89,14 @@ async function getLunch(box) {
   if (state.paid) return box.append(el("p", { className: "muted" }, "Ana already had today's lunch money."));
   const step = steps(box);
   let s = step("The restaurant's till rings up €12.50 and your device makes the proof…");
-  const first = await prove("ana", 1, 1250n);
+  const before = await card("ana");
+  const first = await prove("ana", 1, 1250n, before);
   s.done("Proof made. It says: a listed restaurant, today, so €8.00.");
-  // Made before the payment: afterwards no honest call like it passes, and a refused one needs its footprint.
-  s = step("Preparing a second lunch for the same day (for button 4)…");
-  const supper = (await prove("ana", 1, 900n)).args;
-  const [data, supperData] = [await footprint(first.args), await footprint(supper)];
-  s.done("Kept for later, not sent.");
-
   s = step("Sending the claim from a brand-new account, so nothing ties it to Ana…");
-  const hash = await send("claim", first.args);
+  const { hash, data } = await send("claim", first.args);
   s.done("The claim went through.");
-  state.paid = { hash, args: first.args, qr: first.qr, data, supper, supperData };
+  state.paid = { hash, args: first.args, data, before };
+  wallet().catch(() => {}); // for the cash-out, made while the visitor reads
   const now = await card("ana");
   box.append(
     el("p", { className: "good" }, `Ana's card now holds ${cents(now.balance)}. Only her device can see that.`),
@@ -129,8 +126,14 @@ onPress($("#twice"), $("#twice-out"), async (box) => {
 
 onPress($("#again"), $("#again-out"), async (box) => {
   if (!state.paid) await getLunch(box);
-  const { supper, supperData } = state.paid;
-  await refuse(box, supper, supperData, 14,
+  const s = steps(box)("Another till receipt from today, and Ana's device makes a second proof…");
+  // With the card from before the lunch, whose one-time code is public already. Her card as it is now would show the code
+  // that her cash-out shows too, and so tie the lunch to her wallet.
+  const { args } = await prove("ana", 1, 900n, state.paid.before);
+  s.done("Proof made.");
+  // This call was never acceptable, so it has no footprint of its own. It reads what the paid lunch read, but for these.
+  const { args: { lunch: paid }, data } = state.paid;
+  await refuse(box, args, chain.patchFootprint(data, ["used", "card_root", "till_root"].map((k) => [paid[k], args.lunch[k]])), 14,
     "Ana's device puts a code for this day into every proof. Nobody else can work it out, but the same code twice is visible.");
 }, group);
 
@@ -138,7 +141,7 @@ onPress($("#shops"), $("#shops-out"), async (box) => {
   const step = steps(box);
   let s = step("The supermarket's till rings up €12.50 and your device makes the proof…");
   const { args } = await prove("ben", 2, 1250n);
-  const hash = await send("claim", args);
+  const { hash } = await send("claim", args);
   s.done("Ben's claim went through.", hash);
   const now = await card("ben");
   box.append(el("p", { className: "good" }, `Ben's card holds ${cents(now.balance)}, not ${cents(800)}: the till list says this shop sells groceries.`));
@@ -158,12 +161,11 @@ onPress($("#cash"), $("#cash-out"), async (box) => {
   if (!state.paid) await getLunch(box);
   const step = steps(box);
   let s = step("Making a wallet and the proof that the card holds at least €5.00…");
-  state.wallet ??= await chain.newAccount();
-  const to = state.wallet.publicKey();
+  const to = (await wallet()).publicKey();
   const args = await chain.proveSpend({ kit: state.kit, id: state.id, pot: state.pot, worker: state.workers.ana, to, cents: 500n });
   s.done("Proof made. It does not say which card, or what is left on it.");
   s = step("Cashing out…");
-  const hash = await send("spend", args);
+  const { hash } = await send("spend", args);
   s.done("Paid.", hash);
   const now = await card("ana");
   box.append(el("p", { className: "good" }, `The wallet has ${money(await chain.balance(to))}. ${cents(now.balance)} stay on Ana's card.`));

@@ -13,7 +13,7 @@ export function el(tag, props = {}, ...children) {
 /** Shows one message and hides the page if web/config.json is missing or incomplete. */
 export function ready() {
   const needed = [config?.network, config?.rpc, config?.friendbot, config?.practice?.tillseal, config?.practice?.token,
-    config?.practice?.asset, config?.practice?.faucet, config?.passkey?.accountWasmHash, config?.passkey?.webauthnVerifier];
+    config?.practice?.asset, config?.practice?.faucet, config?.practice?.batch, config?.passkey?.accountWasmHash, config?.passkey?.webauthnVerifier];
   if (needed.every(Boolean)) return true;
   $("main").replaceChildren(el("p", { className: "card bad", role: "alert" },
     "Not set up yet: web/config.json is missing or incomplete. The deploy script writes it with the contract addresses."));
