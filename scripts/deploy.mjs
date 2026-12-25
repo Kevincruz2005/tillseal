@@ -74,7 +74,7 @@ const issuer = ({ code, exponent, modulus }) => xdr.ScVal.scvMap(
 );
 
 const wasm = {};
-for (const name of ["verifier", "faucet", "tillseal"]) {
+for (const name of ["verifier", "faucet", "batch", "tillseal"]) {
   const code = read(`target/wasm32v1-none/release/${name}.wasm`);
   await send(admin, Operation.uploadContractWasm({ wasm: code }));
   wasm[name] = S.hash(code);
@@ -94,6 +94,7 @@ console.log(`TEUR: ${token}`);
 const lunchVerifier = await create("verifier", [bytes(read("web/artifacts/lunch.vk"))]);
 const cardVerifier = await create("verifier", [bytes(read("web/artifacts/card.vk"))]);
 const faucet = await create("faucet", [address(token)]);
+const batch = await create("batch");
 await send(mint, Operation.invokeContractFunction({ contract: token, function: "set_admin", args: [address(faucet)] }));
 
 const practiceFile = JSON.parse(read("web/src/prover/practice-tills.json"));
@@ -112,7 +113,7 @@ for (const [i, till] of food.entries()) {
 
 // ---- keep it all alive past the judging ----
 const instance = (contract) => new S.Contract(contract).getFootprint();
-[token, lunchVerifier, cardVerifier, faucet, practice, real, passkey.webauthnVerifier].forEach((c) => note(instance(c)));
+[token, lunchVerifier, cardVerifier, faucet, batch, practice, real, passkey.webauthnVerifier].forEach((c) => note(instance(c)));
 const code = (hash) => xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash }));
 note(code(Buffer.from(passkey.accountWasmHash, "hex")));
 const checker = await server.getContractData(passkey.webauthnVerifier, xdr.ScVal.scvLedgerKeyContractInstance());
@@ -130,7 +131,7 @@ console.log(`${keys.length} entries kept for ${Math.floor((shortest * 5) / 86_40
 
 const config = {
   network, rpc, friendbot, lunchVerifier, cardVerifier,
-  practice: { tillseal: practice, token, asset: `TEUR:${mint.publicKey()}`, faucet },
+  practice: { tillseal: practice, token, asset: `TEUR:${mint.publicKey()}`, faucet, batch },
   official: { tillseal: real },
   passkey,
 };
