@@ -30,7 +30,7 @@ async function setup() {
   const invites = [Keypair.random(), Keypair.random(), Keypair.random()];
   const terms = {
     ...practiceDays(), meal: 800n, grocery: 200n, budget: 500n * TEUR, invites: invites.map((k) => k.rawPublicKey()),
-    days_off: [], also_refuses: [], adviser_key: adviser.publicKey,
+    weekdays: 127, days_off: [], also_refuses: [], adviser_key: adviser.publicKey,
   };
   const { value: pot, hash } = await chain.invoke(id, "open", { company: company.publicKey(), terms }, company);
   s.done(`Pot number ${pot} is open.`, hash);

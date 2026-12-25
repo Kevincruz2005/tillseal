@@ -1,7 +1,7 @@
 // Every call to the network.
 import { Asset, BASE_FEE, Keypair, Operation, StrKey, TransactionBuilder, contract, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { config } from "./config.js";
-import { parseReceipt } from "./receipt.js";
+import { parseReceipt, weekday } from "./receipt.js";
 
 export { config, Keypair, StrKey };
 
@@ -29,7 +29,7 @@ export const PLAIN = {
   17: "This card was already spent: refresh it and try again.",
   18: "The proof was made against a card list this pot never had.",
   19: "Too early: the pot has not closed yet.",
-  20: "The company marked that day as a day off.",
+  20: "The company pays no lunch money on that day.",
   21: "A till sells either meals (1) or groceries (2).",
 };
 
@@ -289,7 +289,7 @@ export async function proveLunch({ kit, id, pot, worker, qr, certificate, issuer
   ]);
   const day = Number(parseReceipt(qr).time.slice(0, 10).replaceAll("-", ""));
   if (day < from || day > to) throw new Error(PLAIN[10]);
-  if (terms.days_off.includes(day)) throw new Error(PLAIN[20]);
+  if (!((terms.weekdays >> weekday(day)) & 1) || terms.days_off.includes(day)) throw new Error(PLAIN[20]);
   const out = await kit.lunch({
     worker, card: state, qr, certificate, issuer, tills, cards, adviser: terms.adviser_key, scope,
     meal: terms.meal, grocery: terms.grocery,

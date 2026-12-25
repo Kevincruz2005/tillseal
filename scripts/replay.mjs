@@ -33,7 +33,7 @@ const pots = [];
 for (const [i, company] of [a, b].entries()) {
   const invites = [Keypair.random(), Keypair.random(), Keypair.random()];
   const terms = {
-    ...practiceDays(), meal: 800n, grocery: 200n, budget: 500n * TEUR, invites: invites.map((k) => k.rawPublicKey()), days_off: [],
+    ...practiceDays(), meal: 800n, grocery: 200n, budget: 500n * TEUR, invites: invites.map((k) => k.rawPublicKey()), weekdays: 127, days_off: [],
     also_refuses: [[a, b][1 - i].publicKey()], adviser_key: adviser.publicKey,
   };
   const opened = await chain.invoke(id, "open", { company: company.publicKey(), terms }, company);

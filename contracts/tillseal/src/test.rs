@@ -130,6 +130,7 @@ impl<'a> World<'a> {
             grocery: 200,
             budget: 100_000 * CENT,
             invites: vec![e, invite(e, &key(1)), invite(e, &key(2)), invite(e, &key(3))],
+            weekdays: 127,
             days_off: vec![e, 20261225],
             also_refuses: vec![e],
             adviser_key: point(e, KEY_ONE),
@@ -347,7 +348,9 @@ fn bad_terms_are_refused_and_move_no_money() {
     let w = World::new();
     let e = &w.e;
     let before = w.has(&w.company);
-    let changes: [fn(&mut Terms, &Env); 14] = [
+    let changes: [fn(&mut Terms, &Env); 16] = [
+        |t, _| t.weekdays = 0,
+        |t, _| t.weekdays = 128,
         |t, _| t.first = 20261228,
         |t, _| (t.first, t.last) = (20261201, 20261223),
         |t, _| t.last = 20270102, // two calendar years
@@ -522,6 +525,28 @@ fn only_today_and_two_days_back_and_never_a_day_off() {
     assert_eq!(w.c.try_window(&w.pot), Err(Ok(Error::Closed)));
     assert_eq!(w.submit(w.pot, &l), Err(Error::Closed));
     assert_eq!(w.c.try_window(&9), Err(Ok(Error::NoSuchPot)));
+}
+
+#[test]
+fn lunch_money_only_on_the_company_s_weekdays() {
+    let w = World::new();
+    let mut t = w.terms();
+    t.weekdays = 0b001_1111; // Monday to Friday
+    t.days_off = vec![&w.e];
+    let pot = w.c.open(&w.company, &t);
+    w.join(pot, 1, 1, 2);
+    // 24 December 2026 is a Thursday; the 26th and 27th are the weekend
+    for (at, day, open) in [
+        (NOON, 20261224, true),
+        (NOON + DAY, 20261225, true),
+        (NOON + 2 * DAY, 20261226, false),
+        (NOON + 3 * DAY, 20261227, false),
+    ] {
+        w.at(at);
+        let l = Lunch { day, ..w.lunch(pot, 100, day) };
+        assert_eq!(w.submit(pot, &l).err(), (!open).then_some(Error::DayOff), "{day}");
+    }
+    w.adds_up();
 }
 
 #[test]
@@ -816,6 +841,7 @@ fn measure() {
             grocery: 200,
             budget: 100_000 * CENT,
             invites,
+            weekdays: 127,
             days_off,
             also_refuses,
             adviser_key: point(&e, KEY_ONE),

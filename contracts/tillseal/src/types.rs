@@ -49,7 +49,9 @@ pub struct Terms {
     pub budget: i128,
     /// One ed25519 public key per person. Its secret half travels in that person's link and works once.
     pub invites: Vec<BytesN<32>>,
-    /// Days without lunch money.
+    /// The days of the week with lunch money: bit 0 is Monday, bit 6 is Sunday.
+    pub weekdays: u32,
+    /// Further days without it, such as holidays.
     pub days_off: Vec<u32>,
     /// Other companies whose paid receipts this pot refuses.
     pub also_refuses: Vec<Address>,

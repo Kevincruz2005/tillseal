@@ -55,15 +55,17 @@ function terms(form) {
   const adviser = field("adviser").replace(/\s|^0x/g, "");
   if (!/^[0-9a-f]{128}$/i.test(adviser)) throw new Error("The adviser's public key is 128 characters. They copy it from the adviser page.");
   const days_off = [...new Set(field("days_off").split(/[\s,]+/).filter(Boolean).map((d) => {
-    if (!/^\d{4}-\d\d-\d\d$/.test(d)) throw new Error("Days off are written as 2026-12-31.");
+    if (!/^\d{4}-\d\d-\d\d$/.test(d)) throw new Error("Holidays are written as 2026-12-31.");
     return number(d);
   }))];
   const also_refuses = [...new Set(field("refuses").split(/[\s,]+/).filter(Boolean))];
   if (also_refuses.length > 10 || !also_refuses.every((a) => chain.StrKey.isValidEd25519PublicKey(a) || chain.StrKey.isValidContract(a))) {
     throw new Error("Other companies are G… or C… addresses, at most 10.");
   }
+  const weekdays = [...form.querySelectorAll("[name=weekday]:checked")].reduce((bits, box) => bits | (1 << Number(box.value)), 0);
+  if (!weekdays) throw new Error("Choose at least one day of the week.");
   const adviser_key = Uint8Array.from(adviser.match(/../g), (h) => parseInt(h, 16));
-  return { first, last, meal, grocery, budget: chain.unitsFromCents(budget), people, days_off, also_refuses, adviser_key };
+  return { first, last, meal, grocery, budget: chain.unitsFromCents(budget), people, weekdays, days_off, also_refuses, adviser_key };
 }
 
 $("#form").addEventListener("submit", (event) => event.preventDefault());

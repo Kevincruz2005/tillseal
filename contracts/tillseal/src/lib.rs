@@ -142,6 +142,7 @@ fn check(e: &Env, t: &Terms) -> Result<i64, Error> {
         && t.budget > 0
         && (1..=MOST_INVITES).contains(&t.invites.len())
         && distinct
+        && (1..=127).contains(&t.weekdays)
         && t.days_off.len() <= MOST_DAYS_OFF
         && t.days_off.iter().all(|d| date::day(d).is_some())
         && t.also_refuses.len() <= MOST_REFUSED
@@ -383,10 +384,9 @@ impl TillSeal {
         let store = e.storage().persistent();
         let mut p = load(&e, pot)?;
         let (from, to) = window_of(&e, &p)?;
-        if lunch.day < from || lunch.day > to || date::day(lunch.day).is_none() {
-            return Err(Error::NotRecent);
-        }
-        if p.terms.days_off.contains(lunch.day) {
+        let number = date::day(lunch.day).filter(|_| (from..=to).contains(&lunch.day)).ok_or(Error::NotRecent)?;
+        // Day 0, 1 January 1970, was a Thursday.
+        if p.terms.weekdays >> ((number + 3) % 7) & 1 == 0 || p.terms.days_off.contains(lunch.day) {
             return Err(Error::DayOff);
         }
         if !store.has(&Key::Root(lunch.till_root.clone())) {

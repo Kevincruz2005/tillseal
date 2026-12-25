@@ -13,6 +13,7 @@ const pot = Number(params.get("pot") ?? NaN);
 
 let id, invite, kit, worker, info, state, joined, wallet;
 
+const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const slot = () => `tillseal.card.${id}.${pot}`;
 const cents = (n) => money(chain.unitsFromCents(n));
 /** The buttons that change the card wait for each other. */
@@ -44,7 +45,7 @@ async function show() {
   $("#card-section").hidden = false;
   $("#backup").value = worker;
   $("#pot").replaceChildren(
-    el("p", {}, `${day(t.first)} to ${day(t.last)}: up to ${cents(t.meal)} a day at a restaurant, ${cents(t.grocery)} at a grocery shop. Lunches are taken until ${when(info.closes)}.`),
+    el("p", {}, `${day(t.first)} to ${day(t.last)}: up to ${cents(t.meal)} a day at a restaurant, ${cents(t.grocery)} at a grocery shop, on ${WEEK.filter((_, i) => (t.weekdays >> i) & 1).join(", ")}. Lunches are taken until ${when(info.closes)}.`),
     el("p", {}, `${info.joined} of ${t.invites.length} people hold a card here. Your lunches hide among them.`,
       info.joined < 5 ? " That is few: a day and an amount may point to you." : ""),
   );

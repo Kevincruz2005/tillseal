@@ -33,7 +33,16 @@
           <label>Budget, TEUR (moves into the contract now) <input name="budget" inputmode="decimal" value="500" required /></label>
           <label>Number of people (1 to 20). The more there are, the better each one hides <input type="number" name="people" min="1" max="20" value="3" required /></label>
           <label>Your tax adviser's public key (they make it on the <a href="./adviser.html">adviser page</a>; never make it yourself, or you could read the receipts) <textarea name="adviser" spellcheck="false" required></textarea></label>
-          <label>Days without lunch money (optional, such as 2026-12-31, up to 60) <input name="days_off" autocomplete="off" /></label>
+          <fieldset><legend>Days of the week with lunch money</legend>
+            <label><input type="checkbox" name="weekday" value="0" checked /> Monday</label>
+            <label><input type="checkbox" name="weekday" value="1" checked /> Tuesday</label>
+            <label><input type="checkbox" name="weekday" value="2" checked /> Wednesday</label>
+            <label><input type="checkbox" name="weekday" value="3" checked /> Thursday</label>
+            <label><input type="checkbox" name="weekday" value="4" checked /> Friday</label>
+            <label><input type="checkbox" name="weekday" value="5" /> Saturday</label>
+            <label><input type="checkbox" name="weekday" value="6" /> Sunday</label>
+          </fieldset>
+          <label>Holidays without lunch money (optional, such as 2026-12-31, up to 60) <input name="days_off" autocomplete="off" /></label>
           <label>Also refuse receipts these companies have paid (their addresses, up to 10, optional). It works one way: for both to refuse, each adds the other <textarea name="refuses" spellcheck="false"></textarea></label>
           <button id="open">Create the pot</button>
         </form>

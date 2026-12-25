@@ -47,3 +47,6 @@ export function practiceDays() {
   const year = Math.floor(dayNumber() / 10_000) * 10_000;
   return { first: Math.max(dayNumber(2), year + 101), last: Math.min(dayNumber(-7), year + 1231) };
 }
+
+/** 0 for Monday to 6 for Sunday, of a day written as yyyymmdd. */
+export const weekday = (day) => (new Date(Date.UTC(Math.floor(day / 10_000), (Math.floor(day / 100) % 100) - 1, day % 100)).getUTCDay() + 6) % 7;
