@@ -101,7 +101,7 @@ neither receipt is in this project.
 | A lunch, cash-out or report, sent to confirmed | 4 to 11 seconds |
 | A lunch on chain | about 136 million of 400 million instructions |
 | A cash-out on chain | about 125 million |
-| The first page: until the first button, then "Get lunch money" | about 9 seconds, then 7 to 12, on the same laptop |
+| The first page: until the first button, then "Get lunch money" | 9 to 13 seconds, then 7 to 12, on the same laptop |
 
 ## What anyone sees
 
