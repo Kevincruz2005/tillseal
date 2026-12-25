@@ -11,5 +11,5 @@ export default defineConfig({
   worker: { format: "es" },
   // These two find their .wasm next to their own file, which pre-bundling would move.
   optimizeDeps: { exclude: ["@noir-lang/acvm_js", "@noir-lang/noirc_abi"] },
-  build: { target: "esnext", rollupOptions: { input: ["index.html"].map(page) } },
+  build: { target: "esnext", rollupOptions: { input: ["index.html", "company.html", "trip.html"].map(page) } },
 });

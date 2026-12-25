@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Bonafide: your trip</title>
+  </head>
+  <body>
+    <header><strong>Bonafide</strong> <nav><a href="./index.html">Try to break it</a></nav></header>
+    <main>
+      <h1>Your trip</h1>
+      <p class="card test">Stellar <strong>test network</strong> and <strong>test money</strong> (TEUR) worth nothing. <span id="kind"></span></p>
+      <div id="page-error" role="alert"></div>
+
+      <section class="card" aria-labelledby="h-sign" id="sign" hidden>
+        <h2 id="h-sign">1. Sign in with a passkey</h2>
+        <p class="muted">Your wallet works in this browser only. Open your link here again next time.</p>
+        <div id="who"></div>
+        <button type="button" id="create">Make a passkey wallet</button>
+        <button type="button" class="plain" id="signin">I already have one here</button>
+        <div id="sign-out" aria-live="polite"></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-join" id="join-section" hidden>
+        <h2 id="h-join">2. Join</h2>
+        <div id="trip"></div>
+        <button type="button" id="join" hidden>Join this trip</button>
+        <div id="join-out" aria-live="polite"></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-receipt" id="receipt" hidden>
+        <h2 id="h-receipt">3. Claim a receipt</h2>
+        <button type="button" class="plain" id="scan">Scan with the camera</button>
+        <video id="video" playsinline muted hidden></video>
+        <label>Or paste the text of the receipt's QR code <textarea id="qr" spellcheck="false" placeholder="_R1-AT…"></textarea></label>
+        <div id="practice" hidden>
+          <label>No receipt at hand? Amount in euro <input id="amount" inputmode="decimal" value="12.50" /></label>
+          <button type="button" class="plain" id="ring">Make a practice receipt</button>
+        </div>
+        <label id="certificate-label" hidden>This till is not a practice till. Upload its certificate (.cer, .crt, .der or .pem)
+          <input type="file" id="certificate" accept=".cer,.crt,.der,.pem" /></label>
+        <button type="button" id="prove">Make the proof on this device</button>
+        <div id="prove-out" aria-live="polite"></div>
+        <div id="list-till" hidden>
+          <p>This till is not on the public list yet. Listing it publishes its certificate, which names the business. It is sent by a new account, not your wallet, but someone watching can still guess from the timing if you claim straight after.</p>
+          <button type="button" class="plain" id="list-it">List this till</button>
+        </div>
+        <p id="limit"></p>
+        <button type="button" id="claim" disabled>Claim</button>
+        <div id="claim-out" aria-live="polite"></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-mine" id="mine" hidden>
+        <h2 id="h-mine">Your claims</h2>
+        <button type="button" class="plain" id="refresh">Refresh</button>
+        <div id="mine-out" aria-live="polite"></div>
+        <div id="claims"></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-send" id="send-section" hidden>
+        <h2 id="h-send">Send money on</h2>
+        <label>To (a G… account that accepts TEUR, or a C… wallet) <input id="to" autocomplete="off" spellcheck="false" /></label>
+        <label>Amount, TEUR <input id="send-amount" inputmode="decimal" /></label>
+        <button type="button" id="send">Send</button>
+        <div id="send-out" aria-live="polite"></div>
+      </section>
+    </main>
+    <script type="module" src="./src/trip.js"></script>
+  </body>
+</html>

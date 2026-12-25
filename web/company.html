@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Bonafide: company</title>
+  </head>
+  <body>
+    <header><strong>Bonafide</strong> <nav><a href="./index.html">Try to break it</a></nav></header>
+    <main>
+      <h1>Company</h1>
+      <p class="card test">Stellar <strong>test network</strong> and <strong>test money</strong> (TEUR) worth nothing. You sign with a <strong>throwaway key kept in this browser</strong>: clearing this site's data loses your trips and their receipts for good.</p>
+
+      <section class="card" aria-labelledby="h-account">
+        <h2 id="h-account">Your test company</h2>
+        <div id="account"></div>
+        <button type="button" id="make" hidden>Make a company key</button>
+        <button type="button" id="money" hidden>Get 1,000 test money</button>
+        <div id="account-out" aria-live="polite"></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-new" id="new" hidden>
+        <h2 id="h-new">New trip</h2>
+        <form id="form">
+          <label>Receipts accepted
+            <select name="kind"><option value="practice">Practice receipts (test tills)</option></select>
+          </label>
+          <label>First day <input type="date" name="first" required /></label>
+          <label>Last day <input type="date" name="last" required /></label>
+          <label>Limit per receipt, TEUR (more waits for your yes) <input name="per_receipt" inputmode="decimal" value="50" required /></label>
+          <label>Total per person, TEUR <input name="per_person" inputmode="decimal" value="200" required /></label>
+          <label>Budget for the trip, TEUR (moves into the contract now) <input name="budget" inputmode="decimal" value="400" required /></label>
+          <label>Number of people (1 to 20) <input type="number" name="people" min="1" max="20" value="2" required /></label>
+          <label>Also refuse receipts these companies have paid (their addresses, up to 10, optional) <textarea name="refuses" spellcheck="false"></textarea></label>
+          <button id="open">Create the trip</button>
+        </form>
+        <div id="new-out" aria-live="polite"></div>
+      </section>
+
+      <section aria-labelledby="h-trips" id="list" hidden>
+        <h2 id="h-trips">Your trips</h2>
+        <button type="button" class="plain" id="refresh">Refresh</button>
+        <div id="list-out" aria-live="polite"></div>
+        <div id="trips"></div>
+      </section>
+    </main>
+    <script type="module" src="./src/company.js"></script>
+  </body>
+</html>
