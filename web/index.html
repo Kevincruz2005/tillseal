@@ -22,7 +22,7 @@
     <main>
       <section class="hero" aria-labelledby="h-hero">
         <h1 id="h-hero">Your company pays for lunch. It never learns where you ate.</h1>
-        <p class="lead">Austrian tills sign every receipt. Your own device proves your lunch from that signature, so your company gets the day and the amount. Only its tax adviser can open the receipt.</p>
+        <p class="lead">Austrian tills must sign their receipts. Your own device proves your lunch from that signature, so your company gets the day and the amount. Only its tax adviser can open the receipt.</p>
         <p class="actions">
           <a class="button" href="./demo.html">Try the demo</a>
           <a class="button plain" href="#how">How it works</a>
@@ -47,7 +47,11 @@
 
           <figure>
             <div class="post" role="img" aria-label="A sealed envelope. Its window shows: lunch allowance 8.00 euro, Monday 14 December 2026. The receipt is sealed inside.">
-              <div class="letter" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+              <div class="letter" aria-hidden="true">
+                <p class="shop">Gasthaus Beispiel</p>
+                <p class="small">14.12.2026, 12:41</p>
+                <p class="row total"><span>Total €</span><span>12.50</span></p>
+              </div>
               <div class="envelope">
                 <p class="sealed">Receipt sealed inside</p>
                 <div class="window">
@@ -78,7 +82,7 @@
           <li>
             <svg viewBox="0 0 96 96" width="96" height="96" aria-hidden="true" class="draw"><rect class="fill" x="12" y="24" width="72" height="48" rx="8"/><rect x="12" y="24" width="72" height="48" rx="8"/><path d="M12 38h72M22 56h20M22 63h12"/><circle cx="68" cy="58" r="7"/></svg>
             <h3>Money lands on your card</h3>
-            <p>Up to €8 goes onto a card only you can read. Cash out when you like.</p>
+            <p>Up to €8 goes onto a card whose balance only your device can read. Cash out when you like.</p>
           </li>
         </ol>
       </section>
@@ -100,7 +104,8 @@
             <p>Also a worker's total for the year, once the worker sends it. In a small team, a day and an amount may point to one person.</p>
           </div>
           <div class="tile">
-            <h3>Your tax adviser</h3>
+            <h3>The company's tax adviser</h3>
+            <p>Can read the whole receipt and the card number, so payroll records can be kept.</p>
             <dl>
               <dt>Till</dt><dd>BEISPIEL-1</dd>
               <dt>Receipt</dt><dd>4711</dd>
@@ -125,7 +130,7 @@
       </section>
 
       <section class="limits" aria-labelledby="h-limits">
-        <h2 id="h-limits">What it cannot do yet</h2>
+        <h2 id="h-limits">Limits</h2>
         <ul>
           <li>It works with Austrian receipts only, as it needs their signed code.</li>
           <li>It runs on the Stellar test network with test money. Nothing is audited.</li>
@@ -144,6 +149,6 @@
         </p>
       </section>
     </main>
-    <footer>TillSeal is open source under the MIT licence.</footer>
+    <footer>TillSeal. MIT licence.</footer>
   </body>
 </html>

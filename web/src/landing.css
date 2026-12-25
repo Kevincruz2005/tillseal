@@ -9,7 +9,7 @@
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem; }
 
 /* The picture: a receipt, and the envelope it is sealed in. */
-.stage { display: flex; justify-content: center; align-items: flex-end; gap: clamp(1rem, 4vw, 3.5rem); background: var(--pale); border-radius: 32px; padding: 3rem 1.5rem 1.25rem; margin-top: 1.5rem; overflow: hidden; }
+.stage { display: flex; justify-content: center; align-items: flex-end; gap: clamp(1rem, 4vw, 3.5rem); background: var(--pale); border-radius: 32px; padding: 7rem 1.5rem 1.25rem; margin-top: 1.5rem; overflow: hidden; }
 .stage figure { margin: 0; display: flex; flex-direction: column; align-items: center; }
 figcaption { margin-top: 1rem; font-weight: 700; }
 .arrow { align-self: center; flex: none; color: var(--accent); }
@@ -34,9 +34,10 @@ figcaption { margin-top: 1rem; font-weight: 700; }
 .window p { margin: 0; font: 0.85rem var(--mono); color: var(--muted); }
 .window .amount { font: 700 2.5rem/1.15 var(--display); color: var(--ink); }
 /* A copy of the receipt that drops into the envelope; at rest it is hidden behind the front. */
-.letter { position: absolute; top: 1rem; left: 4.5rem; right: 4.5rem; height: 12rem; background: #fff; border-radius: 4px; padding: 1.25rem 1rem; box-shadow: 0 6px 16px rgb(22 33 62 / 0.2); }
-.letter span { display: block; height: 0.5rem; margin-bottom: 0.75rem; background: var(--line); border-radius: 4px; }
-.letter span:last-child { width: 55%; }
+.letter { position: absolute; top: 1rem; left: 3.5rem; right: 3.5rem; height: 12rem; background: #fff; border-radius: 4px; padding: 0.75rem 1rem; font: 0.85rem/1.4 var(--mono); text-align: left; box-shadow: 0 6px 16px rgb(22 33 62 / 0.2); }
+.letter p { margin: 0; }
+.letter .shop { font-weight: 700; text-align: center; }
+.letter .small { text-align: center; color: var(--muted); font-size: 0.75rem; }
 
 .draw { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 .draw .fill { fill: var(--pale); stroke: none; }
@@ -72,9 +73,10 @@ footer { text-align: center; color: var(--muted); padding: 1.5rem 1rem 2rem; }
   .arrow { transform: rotate(90deg); }
 }
 
-@media (prefers-reduced-motion: no-preference) {
+/* Phones show the finished picture: stacked, the sheet would cross the receipt, and the envelope starts off screen. */
+@media (prefers-reduced-motion: no-preference) and (min-width: 46.01rem) {
   .letter { animation: seal 1.6s cubic-bezier(0.6, 0, 0.3, 1) 0.6s backwards; }
   .window { animation: show 0.5s ease-out 2.1s backwards; }
 }
-@keyframes seal { from { transform: translateY(-105%) rotate(-3deg); } }
+@keyframes seal { from { transform: translateY(-60%) rotate(-3deg); } }
 @keyframes show { from { opacity: 0; transform: translateY(6px); } }
