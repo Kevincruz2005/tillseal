@@ -94,6 +94,10 @@ code, pre { font-family: var(--mono); font-size: 0.85rem; overflow-wrap: anywher
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (prefers-reduced-motion: no-preference) { .stamp.lands { animation: stamp 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) 0.6s backwards; } }
 @keyframes stamp { from { opacity: 0; transform: scale(2.2) rotate(-14deg); } }
+/* One sweep over a receipt while its proof is made. Unseen with reduced motion. */
+.beam { position: absolute; left: -0.5rem; right: -0.5rem; top: 0; height: 3px; background: var(--accent); box-shadow: 0 0 14px 4px rgb(39 70 216 / 0.45); opacity: 0; }
+@media (prefers-reduced-motion: no-preference) { .beam { animation: beam 1.6s var(--ease); } }
+@keyframes beam { 0% { top: 0; opacity: 1; } 90% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
 
 /* Pages that need the width. */
 main.wide { max-width: 64rem; }

@@ -68,11 +68,13 @@ async function setup() {
   s.done(`Pot number ${pot} is open, with 500 of the company's 1,000 TEUR. Ana, Ben and Cleo have a card that only their own device can read.`, hash);
 
   Object.assign(state, { id, pot, probe: await probe, adviser, workers, paid: undefined, wallet: undefined });
-  buttons.forEach((button) => (button.disabled = false, delete button.dataset.spent));
+  // The lunch button works during setup. If a lunch is waiting or running, its own end turns the buttons on.
+  const busy = $("#lunch").hasAttribute("aria-busy");
+  buttons.forEach((button) => (delete button.dataset.spent, busy || (button.disabled = false)));
 }
 
 function start() {
-  setup().catch((error) => {
+  state.ready = setup().catch((error) => {
     showError($("#setup-error"), error);
     $("#retry").hidden = false;
   });
@@ -118,17 +120,39 @@ async function refuse(box, args, data, expected, explanation, qr) {
   return asExpected ? "refused" : undefined;
 }
 
-/** Ana's lunch. Not `asked` means another step needs it first: then no picture, as the stamp belongs to that step. */
+const lunchArt = $("#lunch-art");
+/** Ana's receipt, drawn as soon as the page opens. It needs no setup: a practice till only signs. */
+const lunchReceipt = () => (state.lunchQr ??= ring(1, 1250n).then((qr) => {
+  lunchArt.replaceChildren(receiptPaper(parseReceipt(qr)));
+  lunchArt.hidden = false;
+  return qr;
+}).catch((error) => ((state.lunchQr = undefined), Promise.reject(error))));
+
+/** Ana's lunch. Not `asked` means another step needs it first. */
 async function getLunch(box, asked = true) {
   if (state.paid) {
     box.append(el("p", { className: "muted" }, "Ana already had today's lunch money."));
     return "paid";
   }
   const step = steps(box);
-  let s = step(`${asked ? "" : "First, Ana's lunch. "}The restaurant's till rings up €12.50 and your device makes the proof…`);
-  const before = await card("ana");
-  const qr = await ring(1, 1250n);
-  const args = await prove("ana", 1, qr, before);
+  const qr = await lunchReceipt();
+  if (!state.pot) {
+    const waiting = step("Finishing your company and workers first (see above)…");
+    await state.ready;
+    if (!state.pot) throw new Error("Setting up did not finish. Press “Start setup again” above, then try this again.");
+    waiting.done("Your company and workers are ready.");
+  }
+  let s = step(`${asked ? "" : "First, Ana's lunch. "}The restaurant's till rang up €12.50. Your device is making the proof…`);
+  const paper = lunchArt.querySelector(".receipt");
+  const beam = el("span", { className: "beam", ariaHidden: "true" });
+  paper.append(beam);
+  let before, args;
+  try {
+    before = await card("ana");
+    args = await prove("ana", 1, qr, before);
+  } finally {
+    beam.remove();
+  }
   s.done("Proof made. It says: a listed restaurant, today, so €8.00.");
   s = step("Sending the claim from a brand-new account, so nothing ties it to Ana…");
   const { hash, data } = await send("claim", args);
@@ -137,10 +161,8 @@ async function getLunch(box, asked = true) {
   tab("lunch").dataset.mark = "paid";
   wallet().catch(() => {}); // for the cash-out, made ahead of time
   const now = await card("ana");
-  if (asked) {
-    box.append(picture(receiptPaper(parseReceipt(qr), "Paid"), envelope(args.lunch.cents, args.lunch.day),
-      lunchCard("Ana's card", now.balance, before.balance)));
-  }
+  paper.append(stamp("Paid"));
+  lunchArt.append(envelope(args.lunch.cents, args.lunch.day), lunchCard("Ana's card", now.balance, before.balance));
   box.append(
     el("p", { className: "good" }, `Ana's card now holds ${cents(now.balance)}. Only her device can see that.`),
     el("p", {}, txLink(hash, "See the lunch on stellar.expert")),
@@ -148,7 +170,8 @@ async function getLunch(box, asked = true) {
   return "paid";
 }
 
-action("lunch", (box) => getLunch(box));
+// Pressed during setup, this button was the only one on, so it turns the others on when it ends.
+action("lunch", (box) => getLunch(box), () => state.pot && buttons.forEach((b) => b.dataset.spent || (b.disabled = false)));
 
 action("more", async (box) => {
   const step = steps(box);
@@ -291,4 +314,8 @@ $("#retry").addEventListener("click", start);
 for (const id of STEPS) tab(id).addEventListener("click", () => go(id));
 $("#next").addEventListener("click", () => go($("#next").value));
 go("lunch", false);
-if (ready()) start();
+if (ready()) {
+  lunchReceipt().catch(() => {}); // a press tries again and shows why
+  start();
+  $("#lunch").disabled = false;
+}

@@ -33,7 +33,7 @@ Fonts are served from this site, as the pages allow no other origin's files.
 ## Rules
 
 - Motion tells the product's story: the hero seals its receipt and "How it works" advances as you scroll, and both rewind on the way up, the
-  views black out and unlock, the refusals stamp. Nothing loops. None with reduced motion, and without JavaScript or
+  views black out and unlock, the refusals stamp. In the demo one line sweeps the receipt as its proof starts. Nothing loops. None with reduced motion, and without JavaScript or
   animation the page shows the finished picture.
 - Examples use invented shops and no real receipt code.
 - No claim that `../docs/design.md` does not support.
