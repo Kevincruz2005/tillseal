@@ -12,8 +12,8 @@ Private lunch allowances on Stellar, using zero-knowledge proofs of signed Austr
 
 ## The problem
 
-Austrian wage tax guidelines set €8 a day for meals. To pay it against real lunches, a company or app can see the
-receipts: where each worker ate, when, and what.
+Austrian wage tax guidelines set €8 a day for meals. When workers hand in receipts to get it, the company or its app
+can see where each one ate, when, and what.
 
 ## The answer
 
@@ -28,6 +28,7 @@ The till's signature (ECDSA P-256) is verified in a Noir circuit on the worker's
 (RSA-4096) in the contract.
 
 **Why zero knowledge:** the contract must be sure the receipt is genuine and unused without being shown it.
+
 **Why Stellar:** Soroban's BN254 and Poseidon2 host functions let the contract verify the proof on chain (a claim takes
 about 136M of 400M instructions) and move the money in the same transaction.
 
