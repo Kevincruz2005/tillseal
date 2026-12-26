@@ -2,14 +2,48 @@
 
 [![test](https://github.com/Kevincruz2005/tillseal/actions/workflows/test.yml/badge.svg)](https://github.com/Kevincruz2005/tillseal/actions/workflows/test.yml)
 
-Private lunch allowances on Stellar. A worker proves in zero knowledge that a listed Austrian till signed their receipt,
-and a Soroban contract credits the allowance to a hidden card. The employer never sees the receipt, the shop or the card.
+**Your company pays for lunch. It never learns where you ate.**
 
-Austrian law (RKSV) requires tills to sign receipts and print the signature as a QR code. TillSeal verifies that
-signature (ECDSA P-256) in a Noir circuit on the worker's own device, and the till's certificate (RSA-4096) in the
-contract.
+Private lunch allowances on Stellar, using zero-knowledge proofs of signed Austrian till receipts.
 
-**Site:** <https://tillseal.vercel.app>. The Demo page needs no wallet or sign-up, and Docs explains each role.
+**[Try the demo](https://tillseal.vercel.app/demo.html)** (no wallet, no sign-up, testnet money) · [Site](https://tillseal.vercel.app) · [How the protocol works](docs/design.md)
+
+![A receipt on the left; on the right, the sealed envelope the company gets: 8 euros and the day](docs/landing.png)
+
+## The problem
+
+Austrian wage tax guidelines set €8 a day for meals. To pay it against real lunches, a company or app can see the
+receipts: where each worker ate, when, and what.
+
+## The answer
+
+Austrian tills already sign their receipts (RKSV) and print the signature as a QR code.
+
+1. The worker scans that code.
+2. Their own device proves that a listed till signed the receipt, and what it pays. Only an encrypted copy of the receipt, for the tax adviser, leaves the device.
+3. A Soroban contract checks the proof and puts the money on a card whose balance only the worker can read.
+4. The company sees the day and the amount. Its tax adviser, and only its tax adviser, can open the receipt for records.
+
+The till's signature (ECDSA P-256) is verified in a Noir circuit on the worker's device, and the till's certificate
+(RSA-4096) in the contract.
+
+**Why zero knowledge:** the contract must be sure the receipt is genuine and unused without being shown it.
+**Why Stellar:** Soroban's BN254 and Poseidon2 host functions let the contract verify the proof on chain (a claim takes
+about 136M of 400M instructions) and move the money in the same transaction.
+
+## Check it yourself
+
+Every row links to a real testnet transaction from [the last end-to-end run](docs/testnet-run.json).
+
+| Attempt | Result |
+| --- | --- |
+| Claim a €12.50 restaurant receipt | [€8.00 credited](https://stellar.expert/explorer/testnet/tx/61587287c95f1ec5c41e753db607c697cde1551b44042057f08dcb15b38d852f) |
+| Send an €8 claim as €80 | [Refused](https://stellar.expert/explorer/testnet/tx/1bc6a9d1bfb9b87a617c9e24f20412161d7461ddd0939bfaf18fc240aeef4f72) |
+| Use the same receipt twice | [Refused](https://stellar.expert/explorer/testnet/tx/555a810a7c6e73b787db432458acf888b2edcbfd670d6b6c46094237ae28dc25) |
+| Claim a second lunch on the same day | [Refused](https://stellar.expert/explorer/testnet/tx/c6c10eab2c4f2cb98dee2fd9dd4ea3536d5fb7151f2c1e27b00e7cc6bbe5324d) |
+| Claim a receipt ten days old | [Refused](https://stellar.expert/explorer/testnet/tx/b9b714e0a91fcf57b1af57b1b8c9fe5501db477d119b0baca23519e92bb5a270) |
+| Cash out €5 without saying which card | [Paid](https://stellar.expert/explorer/testnet/tx/d90e8a4cb5552d6d5cae4413aff23836c21db06ce35d87a0471e07bc18d826be) |
+
 **Status:** Stellar testnet, test money only.
 
 ## Run
