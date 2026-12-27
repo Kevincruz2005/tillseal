@@ -81,6 +81,10 @@ function terms(form) {
 }
 
 $("#form").addEventListener("submit", (event) => event.preventDefault());
+// Practice pots are tried on any day; real ones start from the working week.
+$("#form").elements.kind.addEventListener("change", ({ target }) => {
+  for (const day of [5, 6]) $(`#form [name=weekday][value="${day}"]`).checked = target.value === "practice";
+});
 onPress($("#open"), $("#new-out"), async (box) => {
   const form = $("#form");
   const kind = form.elements.kind.value;
