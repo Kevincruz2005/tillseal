@@ -31,7 +31,10 @@ async function connect(box) {
   box.replaceChildren();
   try {
     await showAccount();
+    // Reading the pots back from the ledger takes seconds, and the form waits for them.
+    box.replaceChildren(el("p", { className: "muted" }, "Loading your pots…"));
     await showPots();
+    box.replaceChildren();
   } finally {
     if ($("#pots .card")) $("#new").before($("#list")); // someone with pots came for them
     for (const id of ["#money", "#new", "#list"]) $(id).hidden = false;
