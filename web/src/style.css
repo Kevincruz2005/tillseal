@@ -145,6 +145,15 @@ code, pre { font-family: var(--mono); font-size: 0.85rem; overflow-wrap: anywher
 .returning .banner h1 { font-size: 2.25rem; }
 .returning .banner .lead { display: none; }
 @media (max-width: 34rem) { .stage { min-height: 0; padding: 1.25rem 1rem; } .stage > * { zoom: 0.75; } }
+/* On a phone the words above the work stay, smaller, so the work starts sooner. */
+@media (max-width: 34rem) {
+  .banner { gap: 0.5rem; margin-bottom: 1rem; }
+  .banner h1 { margin-bottom: 0.25rem; }
+  .banner .lead { font-size: 1rem; margin-bottom: 0.5rem; }
+  .card.test, #setup-card.done { font-size: 0.82rem; }
+  #setup-card.done { border-radius: 16px; padding: 0.5rem 0.75rem; }
+  .worker:has(#card-section:not([hidden])) .stage { display: none; }
+}
 
 /* Company: the account in one line, the new pot in two columns. */
 .account { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 2rem; }
@@ -177,6 +186,7 @@ code, pre { font-family: var(--mono); font-size: 0.85rem; overflow-wrap: anywher
 .worker:has(#receipt:not([hidden])) .banner .lead { display: none; }
 #balance .lunch-card { margin: 0 0 0.75rem; min-height: 14rem; justify-content: space-between; border-radius: 24px; box-shadow: 0 18px 36px rgb(39 70 216 / 0.3); }
 #balance .lunch-card strong { font-size: clamp(2.75rem, 8vw, 4rem); }
+@media (max-width: 34rem) { #balance .lunch-card { min-height: 9rem; gap: 0.5rem; } #balance .lunch-card strong { font-size: 2.5rem; } }
 @media (min-width: 60rem) {
   .worker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.5rem; align-items: start; }
   .worker > .banner, .worker > #page-error, .worker > #no-link, .worker > .intro-only { grid-column: 1 / -1; }
