@@ -15,6 +15,8 @@ test("reads what a receipt's code says", async () => {
   assert.deepEqual([r.issuer, r.till, r.number, r.time, r.cents, r.serial, r.void], [3, "BAR-1", "77", "2026-12-24T13:14:15", 1350n, "4f", false]);
   assert.equal(parseReceipt(qr.replace("abc=", "U1RP")).void, true);
   for (const bad of ["", "hello", qr.slice(0, -5), qr.replace("12,50", "12.50")]) assert.throws(() => parseReceipt(bad), /not the text/);
+  // a closed system's code is real, so it is not called unreadable
+  assert.throws(() => parseReceipt(qr.replace("R1-AT3", "R1-AT0").replace("_4f_", "_U:ATU00000000-1_")), /closed till system/);
 });
 
 test("reads and writes amounts", async () => {

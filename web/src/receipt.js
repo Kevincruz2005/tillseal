@@ -9,6 +9,8 @@ export function parseReceipt(qr) {
   const issuer = /^R1-AT(\d+)$/.exec(parts[1] ?? "");
   const sums = parts.slice(-9, -4);
   const serial = parts.at(-3) ?? "";
+  // AT0 is a company's own closed till system: no issuer certified its key, so the contract could never check it.
+  if (parts[0] === "" && parts[1] === "R1-AT0") throw new Error("This shop uses its own closed till system, which TillSeal cannot check.");
   if (parts.length < 14 || parts[0] !== "" || !issuer || !/^[0-9a-f]{1,40}$/i.test(serial) || !sums.every((s) => /^-?\d+,\d\d$/.test(s))) {
     throw new Error("This is not the text of an Austrian receipt code. It starts with _R1-AT.");
   }
