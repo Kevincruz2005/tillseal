@@ -45,7 +45,8 @@ Every row links to a real testnet transaction from [the last end-to-end run](doc
 | Claim a receipt ten days old | [Refused](https://stellar.expert/explorer/testnet/tx/b9b714e0a91fcf57b1af57b1b8c9fe5501db477d119b0baca23519e92bb5a270) |
 | Cash out €5 without saying which card | [Paid](https://stellar.expert/explorer/testnet/tx/d90e8a4cb5552d6d5cae4413aff23836c21db06ce35d87a0471e07bc18d826be) |
 
-**Status:** Stellar testnet, test money only.
+**Status:** Stellar testnet, test money only. The demo uses practice receipts from test tills; three genuine Austrian receipts
+were also checked in simulation. Receipts from closed till systems (`AT0`) are not supported.
 
 ## Run
 
