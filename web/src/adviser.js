@@ -25,6 +25,8 @@ onPress($("#make"), $("#key-out"), async (box) => {
   box.replaceChildren();
 });
 
+$("#copy").addEventListener("click", () => navigator.clipboard.writeText($("#public").value).then(() => ($("#copy").textContent = "Copied")));
+
 onPress($("#open"), $("#open-out"), async (box) => {
   const id = chain.contractId($("#kind").value);
   const pot = Number($("#pot").value || NaN);
