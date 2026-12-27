@@ -20,7 +20,7 @@ h2 { font-size: 1.35rem; margin: 0 0 0.5rem; }
 h3 { font-size: 1.1rem; margin: 1rem 0 0.25rem; }
 p { margin: 0.5rem 0; }
 a { color: var(--accent); text-underline-offset: 0.15em; }
-main { max-width: 44rem; margin: 0 auto; padding: 1rem; }
+main { max-width: 72rem; margin: 0 auto; padding: 1rem; }
 
 .site { max-width: 72rem; margin: 0 auto; padding: 0.75rem 1rem; display: grid; grid-template-columns: 1fr auto 1fr; gap: 0.5rem 1.5rem; align-items: center; }
 .brand { justify-self: start; display: flex; align-items: center; gap: 0.5rem; font: 700 1.3rem var(--display); color: var(--ink); text-decoration: none; }
@@ -30,7 +30,7 @@ main { max-width: 44rem; margin: 0 auto; padding: 1rem; }
 .site nav a:hover { background: var(--pale); }
 .site nav a[aria-current="page"] { background: #000; color: #fff; }
 
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem; margin: 0.75rem 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 1.5rem; margin: 1rem 0; box-shadow: 0 10px 30px rgb(22 33 62 / 0.05); }
 .test { background: var(--pale); border-color: var(--pale); }
 .muted { color: var(--muted); }
 .bad { color: var(--bad); font-weight: 700; }
@@ -67,6 +67,7 @@ code, pre { font-family: var(--mono); font-size: 0.85rem; overflow-wrap: anywher
 .paper .shop { font-weight: 700; text-align: center; }
 .paper .small { text-align: center; color: var(--muted); font-size: 0.8rem; margin-bottom: 0.75rem; }
 .row { display: flex; justify-content: space-between; gap: 1rem; }
+.row.total span { white-space: nowrap; }
 .row.total { border-top: 2px dashed var(--line); margin-top: 0.5rem; padding-top: 0.5rem; font-weight: 700; font-size: 1.1rem; }
 .paper .signed { display: flex; align-items: center; gap: 0.75rem; margin-top: 1rem; font-size: 0.8rem; color: var(--muted); }
 .signed svg { flex: none; fill: var(--ink); }
@@ -99,8 +100,109 @@ code, pre { font-family: var(--mono); font-size: 0.85rem; overflow-wrap: anywher
 @media (prefers-reduced-motion: no-preference) { .beam { animation: beam 1.6s var(--ease); } }
 @keyframes beam { 0% { top: 0; opacity: 1; } 90% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
 
-/* Pages that need the width. */
-main.wide { max-width: 64rem; }
+/* The top of each page: what it is for on the left, the thing itself on the right. */
+.banner { display: grid; gap: 1.5rem 2.5rem; align-items: center; margin: 0.5rem 0 1.5rem; }
+.banner h1 { font-size: clamp(2.25rem, 4.5vw, 3.4rem); line-height: 1.08; margin: 0 0 0.75rem; }
+.banner .lead { max-width: 34rem; margin: 0 0 1rem; }
+.card.test { display: inline-block; margin: 0; padding: 0.6rem 1.1rem; border-radius: 16px; box-shadow: none; font-size: 0.92rem; max-width: 38rem; }
+@media (min-width: 60rem) {
+  .banner:has(.stage) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .banner.wide-note { grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); }
+  .wide-note h1 { margin-bottom: 0.25rem; }
+  .wide-note .lead { margin: 0; }
+}
+.stage { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; justify-content: center; min-height: 17rem; padding: 2rem 1.5rem; background: var(--pale); border-radius: 32px; overflow: clip; }
+.stage .receipt { width: 14rem; }
+.stage .envelope { width: 15rem; height: 12rem; padding: 0.9rem; justify-content: flex-end; }
+.stage .window { width: 100%; text-align: center; }
+.stage .window .amount { font-size: 2rem; }
+.stage .lunch-card { width: 12rem; margin: 0; gap: 0.5rem; box-shadow: 0 12px 24px rgb(22 33 62 / 0.25); }
+.stage .lunch-card strong { font-size: 2rem; }
+.fan { display: grid; }
+.fan .lunch-card { grid-area: 1 / 1; }
+.fan .lunch-card:nth-child(1) { rotate: -9deg; translate: -1rem -1.5rem; background: #6f87e8; }
+.fan .lunch-card:nth-child(2) { rotate: -3deg; translate: -0.25rem -0.5rem; background: #4a67e0; }
+.fan .lunch-card:nth-child(3) { rotate: 4deg; translate: 0.75rem 0.75rem; }
+.arrow { font: 700 2rem var(--display); color: var(--accent); }
+.worker .stage { gap: 1rem; }
+.worker .stage .receipt { width: 13rem; }
+@media (max-width: 34rem) { .worker .stage { flex-direction: column; } .arrow { rotate: 90deg; } }
+/* The adviser's picture: black bars that come off once, with the key. */
+.unlocking { position: relative; justify-self: start; }
+.unlocking::after { content: ""; position: absolute; inset: 1px -4px; background: var(--ink); border-radius: 3px; transform-origin: right; scale: 0 1; opacity: 0; }
+@media (prefers-reduced-motion: no-preference) { .unlocking::after { animation: unlock 0.5s var(--ease) calc(0.8s + var(--i) * 0.3s) backwards; } }
+@keyframes unlock { 0% { scale: 1 1; opacity: 1; } 99% { opacity: 1; } }
+
+/* Three steps, in order. */
+.tiles { list-style: none; counter-reset: tile; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); padding: 0; margin: 0 0 1.5rem; }
+.tiles li { counter-increment: tile; background: var(--card); border-radius: 24px; padding: 1.25rem 1.5rem 1.5rem; box-shadow: 0 10px 30px rgb(22 33 62 / 0.05); }
+.tiles li::before { content: counter(tile); display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin-bottom: 0.75rem; border-radius: 50%; background: var(--accent); color: #fff; font: 700 1.3rem var(--display); }
+.tiles h2 { font-size: 1.25rem; margin: 0 0 0.25rem; }
+.tiles p { margin: 0; color: var(--muted); }
+/* Someone who has been here before goes straight to their things. */
+.returning .intro-only, .returning .stage { display: none; }
+.returning .banner { grid-template-columns: minmax(0, 1fr); margin-bottom: 0.5rem; }
+.returning .banner h1 { font-size: 2.25rem; }
+.returning .banner .lead { display: none; }
+@media (max-width: 34rem) { .stage { min-height: 0; padding: 1.25rem 1rem; } .stage > * { zoom: 0.75; } }
+
+/* Company: the account in one line, the new pot in two columns. */
+.account { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 2rem; }
+.account h2, .account p { margin: 0; }
+#account { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 2rem; flex: 1 1 18rem; min-width: 0; }
+#account .muted { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+#list { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+#list > div { flex-basis: 100%; }
+@media (min-width: 60rem) {
+  #form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; align-items: start; }
+  #form > fieldset:first-of-type { grid-row: span 2; }
+  #form > details, #form > button { grid-column: 1 / -1; }
+}
+#pots .figure strong { font-size: 2.25rem; }
+
+/* Tax adviser: key and pot side by side until there are claims to show. */
+@media (min-width: 60rem) {
+  .adviser { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; align-items: start; }
+  .adviser > *, .adviser:has(#read[hidden]) > .keys, .adviser:has(#open-out table) > .card { grid-column: 1 / -1; }
+  .adviser:has(#read:not([hidden])):not(:has(#open-out table)) > .card { grid-column: auto; }
+}
+#open-out .card { background: var(--page); box-shadow: none; }
+#open-out .receipts { font-family: var(--mono); font-size: 0.95rem; }
+#open-out strong { font: 700 1.5rem var(--display); }
+
+/* Worker: card and receipt side by side. Once there is a card, the picture has done its job. */
+.worker:has(#receipt:not([hidden])) .stage, .worker:has(#receipt:not([hidden])) .intro-only { display: none; }
+.worker:has(#receipt:not([hidden])) .banner { grid-template-columns: minmax(0, 1fr); margin-bottom: 0.5rem; }
+.worker:has(#receipt:not([hidden])) .banner h1 { font-size: 2.25rem; }
+.worker:has(#receipt:not([hidden])) .banner .lead { display: none; }
+#balance .lunch-card { margin: 0 0 0.75rem; min-height: 14rem; justify-content: space-between; border-radius: 24px; box-shadow: 0 18px 36px rgb(39 70 216 / 0.3); }
+#balance .lunch-card strong { font-size: clamp(2.75rem, 8vw, 4rem); }
+@media (min-width: 60rem) {
+  .worker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.5rem; align-items: start; }
+  .worker > .banner, .worker > #page-error, .worker > #no-link, .worker > .intro-only { grid-column: 1 / -1; }
+}
+.empty { text-align: center; padding: 2.5rem 1.5rem; }
+.empty .button { margin: 0.5rem 0.25rem; }
+
+/* Demo: the picture is the stage. */
+#setup-card.done { display: flex; align-items: center; padding: 0.6rem 1.25rem; margin: 0 0 0.75rem; }
+#setup-card.done h2, #setup-card.done > p, #setup-card.done li:not(:last-child) { display: none; }
+#setup-card.done ol { margin: 0; padding-left: 1.25rem; }
+.panel { min-height: 27rem; margin-top: 0.75rem; }
+.panel h2 { font-size: 1.9rem; }
+.panel > button { min-height: 3.25rem; padding-inline: 2rem; font-size: 1.1rem; }
+.panel .picture { min-height: 18rem; border-radius: 32px; padding: 2rem 1.25rem; }
+.picture:has(.stamp:not(.paid)) { background: var(--ink); }
+.panel .picture .stamp { font-size: 1.8rem; }
+@media (min-width: 60rem) {
+  #panel-lunch:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: auto auto auto 1fr; column-gap: 1.5rem; align-content: start; }
+  #panel-lunch > * { grid-column: 1; justify-self: start; }
+  #panel-lunch > #lunch-art { grid-column: 2; grid-row: 1 / -1; justify-self: stretch; align-self: stretch; align-content: center; margin: 0; gap: 1rem; padding-inline: 1rem; }
+  #lunch-art .receipt { width: 12rem; }
+  #lunch-art .envelope { width: 12rem; }
+  #lunch-art .paper { padding-inline: 0.75rem; }
+  #lunch-art .lunch-card { width: 12rem; }
+}
 .lead { color: var(--muted); font-size: 1.1rem; }
 
 /* Demo: one step at a time, with the list to jump between them. */

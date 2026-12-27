@@ -32,6 +32,7 @@ async function connect(box) {
   for (const id of ["#money", "#new", "#list"]) $(id).hidden = false;
   await showAccount();
   await showPots();
+  if ($("#pots .card")) $("#new").before($("#list")); // someone with pots came for them
 }
 
 // ---- a new pot ----
@@ -193,6 +194,7 @@ if (ready()) {
     await showPots();
   });
   if (load(KEY)) {
+    $("main").classList.add("returning");
     $("#account-out").replaceChildren(el("p", { className: "muted" }, "Connecting…"));
     connect($("#account-out")).catch((error) => {
       showError($("#account-out"), error);

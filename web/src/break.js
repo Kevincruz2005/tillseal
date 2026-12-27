@@ -44,6 +44,7 @@ async function setup() {
   $("#retry").hidden = true;
   $("#setup-error").replaceChildren();
   $("#setup").replaceChildren();
+  $("#setup-card").classList.remove("done");
   const step = log($("#setup"));
   const id = chain.contractId("practice");
   const { adviserKey, randomSecret, session } = await import("./prover/index.js");
@@ -67,6 +68,7 @@ async function setup() {
   const { pot, hash } = await chain.practicePot({ kit, id, company, funded, terms, invites, workers: Object.values(workers) });
   s.done(`Pot number ${pot} is open, with 500 of the company's 1,000 TEUR. Ana, Ben and Cleo have a card that only their own device can read.`, hash);
 
+  $("#setup-card").classList.add("done");
   Object.assign(state, { id, pot, probe: await probe, adviser, workers, paid: undefined, wallet: undefined });
   // The lunch button works during setup. If a lunch is waiting or running, its own end turns the buttons on.
   const busy = $("#lunch").hasAttribute("aria-busy");

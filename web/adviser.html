@@ -16,16 +16,24 @@
         <a href="./docs.html">Docs</a>
       </nav>
     </header>
-    <main>
-      <h1>Tax adviser</h1>
-      <p class="card test">Stellar <strong>test network</strong> and <strong>test money</strong> (TEUR) worth nothing. Your key stays in this browser: clearing this site's data loses it, and with it the receipts.</p>
-      <ol>
-        <li>Make your key.</li>
-        <li>Give its public half to the company.</li>
-        <li>When lunches are claimed, open the pot by its number to read each receipt, grouped by card.</li>
+    <main class="adviser">
+      <div class="banner">
+        <div>
+          <h1>Tax adviser</h1>
+          <p class="lead">Records need the receipt. You are the only one who can open it.</p>
+          <p class="card test">Stellar <strong>test network</strong> and <strong>test money</strong> (TEUR) worth nothing. Your key stays in this browser: clearing this site's data loses it, and with it the receipts.</p>
+        </div>
+        <div class="stage" aria-hidden="true">
+          <div class="receipt"><div class="paper"><p class="shop">Gasthaus Beispiel</p><p class="row"><span>Time</span><span class="unlocking" style="--i: 0">12:41</span></p><p class="row"><span>Till</span><span class="unlocking" style="--i: 1">BEISPIEL-1</span></p><p class="row"><span>Receipt</span><span class="unlocking" style="--i: 2">4711</span></p><p class="row total"><span>Total €</span><span>12.50</span></p></div></div>
+        </div>
+      </div>
+      <ol class="tiles intro-only">
+        <li><h2>Make your key</h2><p>Its secret half stays in this browser.</p></li>
+        <li><h2>Give the public half to the company</h2><p>They lock each receipt to it.</p></li>
+        <li><h2>Read the receipts</h2><p>Open a pot by its number. Lunches are grouped by card.</p></li>
       </ol>
 
-      <section class="card" aria-labelledby="h-key">
+      <section class="card keys" aria-labelledby="h-key">
         <h2 id="h-key">Your key</h2>
         <p>Each claim carries its receipt, locked to the public key below. Only the secret half, here, opens it. Give the public key to the company that hired you.</p>
         <button type="button" id="make" hidden>Make my key</button>
@@ -44,6 +52,7 @@
         <div id="open-out" aria-live="polite"></div>
       </section>
     </main>
+    <footer>TillSeal. MIT licence.</footer>
     <script type="module" src="./src/adviser.js"></script>
   </body>
 </html>

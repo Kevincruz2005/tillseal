@@ -27,7 +27,10 @@ async function start() {
   } catch {
     invite = null;
   }
-  if (!id || !Number.isInteger(pot) || pot < 0) throw new Error("Open this page with the whole link your company gave you.");
+  if (!id || !Number.isInteger(pot) || pot < 0) {
+    $("#no-link").hidden = false;
+    return;
+  }
   $("#kind").textContent = kind === "practice" ? "Practice receipts from test tills." : "Real Austrian receipts, paid in test money.";
   const { randomSecret, session } = await import("./prover/index.js");
   worker = localStorage.getItem(slot());

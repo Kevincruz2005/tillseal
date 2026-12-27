@@ -55,7 +55,7 @@ onPress($("#open"), $("#open-out"), async (box) => {
           el("thead", {}, el("tr", {}, ...columns.map((name) => el("th", { scope: "col" }, name)))),
           el("tbody", {}, ...lunches.map(({ claim, receipt: r }) =>
             el("tr", {}, ...[day(claim.day), money(claim.amount), euro(r.cents), r.till, r.number, r.time.slice(11, 16)].map((v) => el("td", {}, v))))))),
-      el("p", {}, el("strong", {}, `Total: ${money(sum)}.`), told ? ` The worker told payroll ${toldText(told, closes)}.` : " The worker has sent no total yet."),
+      el("p", {}, el("strong", {}, `Total: ${money(sum)}.`), told ? ` The worker's total for payroll: ${toldText(told, closes)}.` : " The worker has sent no total yet."),
     );
   }));
   box.replaceChildren(
@@ -65,6 +65,9 @@ onPress($("#open"), $("#open-out"), async (box) => {
 });
 
 if (ready()) {
-  if (localStorage.getItem(KEY)) show();
+  if (localStorage.getItem(KEY)) {
+    $("main").classList.add("returning");
+    show();
+  }
   else $("#make").hidden = false;
 }

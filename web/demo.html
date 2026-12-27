@@ -16,12 +16,16 @@
         <a href="./docs.html">Docs</a>
       </nav>
     </header>
-    <main class="wide">
-      <h1>Try to cheat it</h1>
-      <p class="lead">You get your own company and three workers, Ana, Ben and Cleo. Some steps should pay. The others must be refused.</p>
-      <p class="card test">Everything on this page is for practice: Stellar <strong>test network</strong>, <strong>practice tills</strong> whose keys are public, and <strong>test money</strong> (TEUR) worth nothing. No wallet or sign-up.</p>
+    <main>
+      <div class="banner wide-note">
+        <div>
+          <h1>Try to cheat it</h1>
+          <p class="lead">You get your own company and three workers, Ana, Ben and Cleo. Some steps should pay. The others must be refused.</p>
+        </div>
+        <p class="card test">Everything on this page is for practice: Stellar <strong>test network</strong>, <strong>practice tills</strong> whose keys are public, and <strong>test money</strong> (TEUR) worth nothing. No wallet or sign-up.</p>
+      </div>
 
-      <section class="card" aria-labelledby="setup-title">
+      <section class="card" id="setup-card" aria-labelledby="setup-title">
         <h2 id="setup-title">Your company and workers</h2>
         <p class="muted">Made fresh for you while the page loads.</p>
         <ol class="steps" id="setup" aria-live="polite"></ol>
@@ -96,6 +100,7 @@
         </div>
       </div>
     </main>
+    <footer>TillSeal. MIT licence.</footer>
     <script type="module" src="./src/break.js"></script>
   </body>
 </html>

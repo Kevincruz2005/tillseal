@@ -16,9 +16,24 @@
         <a href="./docs.html">Docs</a>
       </nav>
     </header>
-    <main>
-      <h1>Your lunch card</h1>
-      <p class="card test">Stellar <strong>test network</strong> and <strong>test money</strong> (TEUR) worth nothing. <span id="kind"></span></p>
+    <main class="worker">
+      <div class="banner">
+        <div>
+          <h1>Your lunch card</h1>
+          <p class="lead">Scan the code on your receipt. Your device proves the lunch, and the money lands here.</p>
+          <p class="card test">Stellar <strong>test network</strong> and <strong>test money</strong> (TEUR) worth nothing. <span id="kind"></span></p>
+        </div>
+        <div class="stage" aria-hidden="true">
+          <div class="receipt"><div class="paper"><p class="shop">Gasthaus Beispiel</p><p class="row total"><span>Total €</span><span>12.50</span></p></div></div>
+          <span class="arrow">→</span>
+          <div class="lunch-card"><span>Your lunch card</span><strong>€8.00</strong></div>
+        </div>
+      </div>
+      <section class="card empty" id="no-link" aria-labelledby="h-no-link" hidden>
+        <h2 id="h-no-link">Open your company's link</h2>
+        <p>Your company sends each person a private link. It opens your lunch card in this browser.</p>
+        <p><a class="button" href="./demo.html">Try the demo</a><a class="button plain" href="./company.html">Set up a company</a></p>
+      </section>
       <div id="page-error" role="alert"></div>
 
       <section aria-labelledby="h-card" id="card-section" hidden>
@@ -98,6 +113,7 @@
         </details>
       </section>
     </main>
+    <footer>TillSeal. MIT licence.</footer>
     <script type="module" src="./src/lunch.js"></script>
   </body>
 </html>

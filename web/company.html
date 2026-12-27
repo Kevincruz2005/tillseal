@@ -16,16 +16,29 @@
         <a href="./docs.html">Docs</a>
       </nav>
     </header>
-    <main>
-      <h1>Company</h1>
-      <p class="card test">Stellar <strong>test network</strong> and <strong>test money</strong> (TEUR) worth nothing. You sign with a <strong>throwaway key kept in this browser</strong>: clearing this site's data loses your pots.</p>
-      <ol>
-        <li>Get your tax adviser's public key. Trying it alone? Make one on the <a href="./adviser.html" target="_blank" rel="noopener">tax adviser page</a>; in real use the adviser makes it, so that you cannot read the receipts.</li>
-        <li>Lock a budget in a pot and set the rules: the days, the limits and the number of people.</li>
-        <li>Send each person their own link. You see the day and amount of each lunch, never the receipt.</li>
+    <main class="company">
+      <div class="banner">
+        <div>
+          <h1>Company</h1>
+          <p class="lead">Pay for your team's lunches. You see the day and the amount, never where anyone ate.</p>
+          <p class="card test">Stellar <strong>test network</strong> and <strong>test money</strong> (TEUR) worth nothing. You sign with a <strong>throwaway key kept in this browser</strong>: clearing this site's data loses your pots.</p>
+        </div>
+        <div class="stage" aria-hidden="true">
+          <div class="envelope"><div class="window"><p>Lunch allowance</p><p class="amount">€8.00</p><p>Mon 14 Dec 2026</p></div></div>
+          <div class="fan">
+            <div class="lunch-card"><span>Cleo</span><strong>€8.00</strong></div>
+            <div class="lunch-card"><span>Ben</span><strong>€8.00</strong></div>
+            <div class="lunch-card"><span>Ana</span><strong>€8.00</strong></div>
+          </div>
+        </div>
+      </div>
+      <ol class="tiles intro-only">
+        <li><h2>Get your adviser's key</h2><p>Trying it alone? Make one on the <a href="./adviser.html" target="_blank" rel="noopener">tax adviser page</a>. In real use the adviser makes it, so that you cannot read the receipts.</p></li>
+        <li><h2>Lock a budget</h2><p>Set the days, the limits and the number of people. The money moves into a contract.</p></li>
+        <li><h2>Send the links</h2><p>Each person gets their own. You see each lunch's day and amount, never the receipt.</p></li>
       </ol>
 
-      <section class="card" aria-labelledby="h-account">
+      <section class="card account" aria-labelledby="h-account">
         <h2 id="h-account">Your test company</h2>
         <div id="account"></div>
         <button type="button" id="make" hidden>Make a company key</button>
@@ -85,6 +98,7 @@
         <div id="pots"></div>
       </section>
     </main>
+    <footer>TillSeal. MIT licence.</footer>
     <script type="module" src="./src/company.js"></script>
   </body>
 </html>
