@@ -15,7 +15,7 @@ Plain HTML, CSS and JavaScript. Tokens live in `src/style.css`. Light only.
 | `--good` | `#0B7A4B` | Paid. Only on white or the page colour: it fails contrast on `--pale` |
 | `--bad` | `#C4281C` | Refused |
 
-Green and red mean only paid and refused.
+Green and red mean paid and refused; the docs also use them, with words and marks, for what a role can and cannot do.
 
 ## Type
 
@@ -28,7 +28,7 @@ Fonts are served from this site, as the pages allow no other origin's files.
 ## Shape
 
 - Spacing in steps of 4px. Corners 8px (fields), 12px (receipt cards and envelopes), 24px (boxes), 32px (large panels). Buttons are pills.
-- Every inner page opens the same way: what it is for on the left, its object on a pale panel on the right. Three numbered tiles
+- Company, tax adviser and worker open the same way: what the page is for on the left, its object on a pale panel on the right. Three numbered tiles
   follow only where the work is three steps in order. Someone who has been there before gets a short heading and their things.
 - The envelope is the product: the allowance shows through its window, the receipt stays sealed inside.
 

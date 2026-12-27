@@ -17,10 +17,11 @@
       </nav>
     </header>
     <main class="adviser">
+      <script>if (localStorage.getItem("tillseal.adviser")) document.currentScript.parentElement.classList.add("returning");</script>
       <div class="banner">
         <div>
           <h1>Tax adviser</h1>
-          <p class="lead">Records need the receipt. You are the only one who can open it.</p>
+          <p class="lead">Records need the receipt. Only your key opens the copy of each one.</p>
           <p class="card test">Stellar <strong>test network</strong> and <strong>test money</strong> (TEUR) worth nothing. Your key stays in this browser: clearing this site's data loses it, and with it the receipts.</p>
         </div>
         <div class="stage" aria-hidden="true">
@@ -29,7 +30,7 @@
       </div>
       <ol class="tiles intro-only">
         <li><h2>Make your key</h2><p>Its secret half stays in this browser.</p></li>
-        <li><h2>Give the public half to the company</h2><p>They lock each receipt to it.</p></li>
+        <li><h2>Give the public half to the company</h2><p>Each worker's device locks a copy of the receipt to it.</p></li>
         <li><h2>Read the receipts</h2><p>Open a pot by its number. Lunches are grouped by card.</p></li>
       </ol>
 

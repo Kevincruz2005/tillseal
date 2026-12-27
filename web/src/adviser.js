@@ -65,9 +65,6 @@ onPress($("#open"), $("#open-out"), async (box) => {
 });
 
 if (ready()) {
-  if (localStorage.getItem(KEY)) {
-    $("main").classList.add("returning");
-    show();
-  }
+  if (localStorage.getItem(KEY)) show();
   else $("#make").hidden = false;
 }

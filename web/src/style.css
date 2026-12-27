@@ -190,6 +190,8 @@ code, pre { font-family: var(--mono); font-size: 0.85rem; overflow-wrap: anywher
 @media (min-width: 60rem) {
   .worker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.5rem; align-items: start; }
   .worker > .banner, .worker > #page-error, .worker > #no-link, .worker > .intro-only { grid-column: 1 / -1; }
+  .worker > #card-section, .worker > #cash-section, .worker > #report-section { grid-column: 1; }
+  .worker > #receipt { grid-column: 2; grid-row: span 3; }
 }
 .empty { text-align: center; padding: 2.5rem 1.5rem; }
 .empty .button { margin: 0.5rem 0.25rem; }

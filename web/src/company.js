@@ -29,10 +29,13 @@ async function connect(box) {
   await chain.trust(me); // harmless if it is there already
   if (!(await chain.balance(me.publicKey()))) await chain.drip(me); // nobody can do anything with none
   box.replaceChildren();
-  for (const id of ["#money", "#new", "#list"]) $(id).hidden = false;
-  await showAccount();
-  await showPots();
-  if ($("#pots .card")) $("#new").before($("#list")); // someone with pots came for them
+  try {
+    await showAccount();
+    await showPots();
+  } finally {
+    if ($("#pots .card")) $("#new").before($("#list")); // someone with pots came for them
+    for (const id of ["#money", "#new", "#list"]) $(id).hidden = false;
+  }
 }
 
 // ---- a new pot ----
@@ -194,7 +197,6 @@ if (ready()) {
     await showPots();
   });
   if (load(KEY)) {
-    $("main").classList.add("returning");
     $("#account-out").replaceChildren(el("p", { className: "muted" }, "Connecting…"));
     connect($("#account-out")).catch((error) => {
       showError($("#account-out"), error);
