@@ -33,13 +33,20 @@
       </nav>
       <main>
         <h1>Docs</h1>
+        <p class="lead">How a lunch goes from a till to a card, who sees what, and where the contracts are.</p>
+        <ol class="flow" aria-label="How one lunch flows">
+          <li><strong>The till signs</strong><span>Your receipt carries a signed QR code.</span></li>
+          <li><strong>Your device proves</strong><span>A listed till signed it. The shop and bill stay with you.</span></li>
+          <li><strong>A contract pays</strong><span>It checks the proof and fills your hidden card.</span></li>
+          <li><strong>Each sees their part</strong><span>Company: day and amount. Tax adviser: the receipt.</span></li>
+        </ol>
 
         <section id="overview">
           <h2>Overview</h2>
           <p>TillSeal pays private lunch allowances on Stellar. Austrian law (RKSV) requires tills to sign receipts and print the signature as a QR code. A worker proves in zero knowledge that a listed till signed their receipt, and a contract adds the allowance to a hidden card. The employer never sees the receipt, the shop or the card.</p>
           <p>It runs on the Stellar test network with test money (TEUR) only.</p>
           <div class="scroll">
-            <table>
+            <table class="roles">
               <thead><tr><th scope="col">Role</th><th scope="col">Can</th><th scope="col">Cannot</th></tr></thead>
               <tbody>
                 <tr><th scope="row">Operator</th><td>List a till as selling meals or groceries</td><td>Remove a till, move money</td></tr>
@@ -87,7 +94,7 @@
 
         <section id="protocol">
           <h2>How the proof works</h2>
-          <ol>
+          <ol class="timeline">
             <li><strong>Tills.</strong> <code>add_till</code> checks the certificate issuer's RSA-4096 signature on the till's certificate and adds the till's key, serial number and kind to a Poseidon2 Merkle tree.</li>
             <li><strong>Pot.</strong> The company locks money and fixes the terms: dates within one calendar year, limit per lunch, weekdays, days off, and the tax adviser's public key.</li>
             <li><strong>Card.</strong> An invitation gives a worker one card: a commitment to an owner, the year's total and the balance, derived from a secret that stays on their device.</li>
@@ -101,31 +108,33 @@
 
         <section id="privacy">
           <h2>Public and hidden</h2>
-          <p><strong>Public:</strong> the pot; each claim's day, amount, one-time codes and encrypted copy; the number of cards. For a cash-out, the wallet and amount. For a report, the card number and total; the company knows whose number that is.</p>
-          <p><strong>Hidden:</strong> who claimed and on which card, the shop, the bill, the time, the receipt, and every card's balance. The more people share a pot, the better each one hides.</p>
+          <div class="two">
+            <div class="public"><h3>Public</h3><p>The pot; each claim's day, amount, one-time codes and encrypted copy; the number of cards. For a cash-out, the wallet and amount. For a report, the card number and total; the company knows whose number that is.</p></div>
+            <div class="private"><h3>Hidden</h3><p>Who claimed and on which card, the shop, the bill, the time, the receipt, and every card's balance. The more people share a pot, the better each one hides.</p></div>
+          </div>
         </section>
 
         <section id="contracts">
           <h2>Contracts</h2>
           <p>On Stellar testnet. No contract can be upgraded, and no role can move a pot's money. The operator can only list tills; the faucet can only mint test money.</p>
           <dl class="addresses">
-            <dt>TillSeal, practice tills</dt><dd><code>CATEPBTMTPYINFOLGQS75LD2LBX3RCLQLD7BOHMXBIWMHFDRLUUPP7XR</code></dd>
-            <dt>TillSeal, official A-Trust and PrimeSign keys</dt><dd><code>CD2OILQPDODAH4YTWPXHW2TPDSEDSH2UTKP46VXM6W4DSU3KXHCS34LC</code></dd>
-            <dt>Verifier, lunch circuit</dt><dd><code>CCIZKGKZVR3VI5VFDTAKW6VAYQ5W2KUVGNVYPIYGZ44A4MLURCQD6WWG</code></dd>
-            <dt>Verifier, card circuit</dt><dd><code>CDCCYTQGGGZTPJDCNCUKR7TRYCKRVDVJMACVJNUC7JR4UDU5LIMXMNB4</code></dd>
-            <dt>Test euro (TEUR)</dt><dd><code>CA2YXVZZFPMUZHWZ2LYUVI3DSLVOLVISWOP2ALTPM6Y7YW42TKAN6YEZ</code></dd>
+            <div><dt>TillSeal, practice tills</dt><dd><a href="https://stellar.expert/explorer/testnet/contract/CATEPBTMTPYINFOLGQS75LD2LBX3RCLQLD7BOHMXBIWMHFDRLUUPP7XR" target="_blank" rel="noreferrer"><code>CATEPBTMTPYINFOLGQS75LD2LBX3RCLQLD7BOHMXBIWMHFDRLUUPP7XR</code></a></dd></div>
+            <div><dt>TillSeal, official A-Trust and PrimeSign keys</dt><dd><a href="https://stellar.expert/explorer/testnet/contract/CD2OILQPDODAH4YTWPXHW2TPDSEDSH2UTKP46VXM6W4DSU3KXHCS34LC" target="_blank" rel="noreferrer"><code>CD2OILQPDODAH4YTWPXHW2TPDSEDSH2UTKP46VXM6W4DSU3KXHCS34LC</code></a></dd></div>
+            <div><dt>Verifier, lunch circuit</dt><dd><a href="https://stellar.expert/explorer/testnet/contract/CCIZKGKZVR3VI5VFDTAKW6VAYQ5W2KUVGNVYPIYGZ44A4MLURCQD6WWG" target="_blank" rel="noreferrer"><code>CCIZKGKZVR3VI5VFDTAKW6VAYQ5W2KUVGNVYPIYGZ44A4MLURCQD6WWG</code></a></dd></div>
+            <div><dt>Verifier, card circuit</dt><dd><a href="https://stellar.expert/explorer/testnet/contract/CDCCYTQGGGZTPJDCNCUKR7TRYCKRVDVJMACVJNUC7JR4UDU5LIMXMNB4" target="_blank" rel="noreferrer"><code>CDCCYTQGGGZTPJDCNCUKR7TRYCKRVDVJMACVJNUC7JR4UDU5LIMXMNB4</code></a></dd></div>
+            <div><dt>Test euro (TEUR)</dt><dd><a href="https://stellar.expert/explorer/testnet/contract/CA2YXVZZFPMUZHWZ2LYUVI3DSLVOLVISWOP2ALTPM6Y7YW42TKAN6YEZ" target="_blank" rel="noreferrer"><code>CA2YXVZZFPMUZHWZ2LYUVI3DSLVOLVISWOP2ALTPM6Y7YW42TKAN6YEZ</code></a></dd></div>
           </dl>
           <p>Three genuine receipts (two from 2018, one from November 2026) were checked in simulation: the official deployment accepts their tills' certificates, and the deployed verifier accepts their proofs.</p>
         </section>
 
         <section id="speed">
           <h2>Speed</h2>
-          <dl>
-            <dt>Lunch proof</dt><dd>about 1.6 s in Chrome on a 16-core laptop</dd>
-            <dt>Card proof</dt><dd>about 0.2 s on the same laptop</dd>
-            <dt>Demo lunch, proof to confirmed</dt><dd>7 to 12 s on the laptop, 27 s on a Redmi Note 12 5G</dd>
-            <dt><code>claim</code></dt><dd>about 136M of 400M instructions</dd>
-            <dt><code>spend</code></dt><dd>about 125M of 400M instructions</dd>
+          <dl class="stats">
+            <div><dt>Lunch proof</dt><dd>about 1.6 s in Chrome on a 16-core laptop</dd></div>
+            <div><dt>Card proof</dt><dd>about 0.2 s on the same laptop</dd></div>
+            <div><dt>Demo lunch, proof to confirmed</dt><dd>7 to 12 s on the laptop, 27 s on a Redmi Note 12 5G</dd></div>
+            <div><dt><code>claim</code></dt><dd>about 136M of 400M instructions</dd></div>
+            <div><dt><code>spend</code></dt><dd>about 125M of 400M instructions</dd></div>
           </dl>
         </section>
 

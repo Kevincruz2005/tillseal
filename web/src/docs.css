@@ -3,16 +3,54 @@
 .side { position: sticky; top: 1rem; display: flex; flex-direction: column; padding: 1rem; }
 .side a { padding: 0.4rem 0.75rem; border-radius: 999px; color: var(--ink); text-decoration: none; }
 .side a:hover, .side a:focus-visible { background: var(--pale); }
-.docs main { margin: 0; max-width: 46rem; }
-.docs section { margin: 0 0 3rem; scroll-margin-top: 1rem; }
+.docs main { margin: 0; max-width: none; }
+.docs section { margin: 0 0 1.5rem; padding: 1.75rem 2rem; background: var(--card); border-radius: 32px; box-shadow: 0 10px 30px rgb(22 33 62 / 0.05); scroll-margin-top: 1rem; }
 .docs li { margin: 0.4rem 0; }
 .docs td { white-space: normal; vertical-align: top; }
 .docs th { vertical-align: top; }
-.docs pre { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 0.75rem 1rem; }
-.addresses { grid-template-columns: 1fr; gap: 0; }
-.addresses dd { margin-bottom: 0.75rem; }
+.docs pre { background: var(--page); border: 1px solid var(--line); border-radius: 8px; padding: 0.75rem 1rem; }
+.docs h1 { font-size: clamp(2.25rem, 4.5vw, 3.4rem); }
+.docs h2 { font-size: 1.7rem; margin-top: 0; }
+
+/* One lunch, left to right. */
+.flow { list-style: none; counter-reset: flow; padding: 0; margin: 1.5rem 0; display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+.flow li { counter-increment: flow; position: relative; margin: 0; background: var(--pale); border-radius: 24px; padding: 1.25rem; }
+.flow li::before { content: counter(flow); display: block; font: 700 2.25rem var(--display); color: var(--accent); }
+.flow li:not(:last-child)::after { content: "→"; position: absolute; right: -1.1rem; top: 50%; translate: 0 -50%; font: 700 1.3rem var(--display); color: var(--accent); z-index: 1; }
+.flow strong { display: block; font: 600 1.15rem var(--display); }
+
+/* Who can do what, one card each. */
+.roles, .roles tbody, .roles tr, .roles th, .roles td { display: block; }
+.roles thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.roles tbody { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.roles tr { background: var(--page); border-radius: 20px; padding: 1.25rem; }
+.roles th, .roles td { border: 0; padding: 0; white-space: normal; }
+.roles th { color: var(--ink); font: 700 1.3rem var(--display); }
+.roles td { margin-top: 0.75rem; }
+.roles td::before { display: block; font-weight: 700; }
+.roles td:nth-of-type(1)::before { content: "✓ Can"; color: var(--good); }
+.roles td:nth-of-type(2)::before { content: "✕ Cannot"; color: var(--bad); }
+
+.timeline { list-style: none; counter-reset: timeline; padding: 0; }
+.timeline li { counter-increment: timeline; position: relative; margin: 0; padding: 0 0 1.25rem 3.5rem; }
+.timeline li::before { content: counter(timeline); position: absolute; left: 0; top: -0.25rem; width: 2.25rem; height: 2.25rem; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font: 700 1.1rem var(--display); }
+.timeline li:not(:last-child)::after { content: ""; position: absolute; left: 1.1rem; top: 2.1rem; bottom: 0.35rem; width: 2px; background: var(--pale); }
+
+.two { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.two > div { border-radius: 20px; padding: 0.25rem 1.25rem 1rem; }
+.two .public { background: var(--page); }
+.two .private { background: var(--ink); color: #fff; }
+
+.addresses { grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 0.75rem; }
+.addresses > div { background: var(--page); border-radius: 16px; padding: 0.9rem 1.1rem; min-width: 0; }
+.addresses dt { font-weight: 700; color: var(--ink); }
+.stats { grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.75rem; }
+.stats > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; background: var(--page); border-radius: 16px; padding: 1rem 1.1rem; }
+.stats dd { font: 600 1.25rem var(--display); }
 @media (max-width: 46rem) {
   .docs { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .side { position: static; flex-direction: row; flex-wrap: wrap; gap: 0.25rem; }
   .side a { background: var(--card); border: 1px solid var(--line); font-size: 0.9rem; }
+  .docs section { padding: 1.25rem; border-radius: 24px; }
+  .flow li:not(:last-child)::after { content: none; }
 }
