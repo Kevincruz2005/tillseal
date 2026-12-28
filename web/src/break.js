@@ -58,14 +58,13 @@ async function setup() {
   s.done("A company, and its tax adviser's key.");
 
   s = step("The company locks 500 TEUR for lunches: up to €8 a day at restaurants, €2 at grocery shops. Ana, Ben and Cleo each take up a link and get an empty card…");
-  const invites = [Keypair.random(), Keypair.random(), Keypair.random()];
   const terms = {
-    ...practiceDays(), meal: 800n, grocery: 200n, budget: 500n * TEUR, invites: invites.map((k) => k.rawPublicKey()),
+    ...practiceDays(), meal: 800n, grocery: 200n, budget: 500n * TEUR,
     weekdays: 127, days_off: [], also_refuses: [], adviser_key: adviser.publicKey,
   };
   const workers = { ana: randomSecret(), ben: randomSecret(), cleo: randomSecret() };
   // All three have a card before any button works: a proof made against a list holding only Ana's would point at Ana.
-  const { pot, hash } = await chain.practicePot({ kit, id, company, funded, terms, invites, workers: Object.values(workers) });
+  const { pot, hash } = await chain.practicePot({ kit, id, company, funded, terms, workers: Object.values(workers) });
   s.done(`Pot number ${pot} is open, with 500 of the company's 1,000 TEUR. Ana, Ben and Cleo have a card that only their own device can read.`, hash);
 
   $("#setup-card").classList.add("done");

@@ -1,6 +1,8 @@
-// node scripts/deploy.mjs
-// Puts a fresh copy of everything on Stellar's TEST network and writes web/config.json. Needs the Stellar CLI (to build
-// the contracts) on the PATH or in STELLAR. The contracts have no admin and only the faucet can still make test euros.
+// node scripts/deploy.mjs [--keep]
+// Puts a fresh copy of everything on Stellar's TEST network and writes web/config.json. With --keep, only the two lunch
+// contracts are new: the test euros, the verifiers, the faucet and the batch contract in web/config.json stay.
+// Needs the Stellar CLI (to build the contracts) on the PATH or in STELLAR. The contracts have no admin and only the
+// faucet can still make test euros.
 // One key is kept, outside the repository: the operator's, which may mark more tills as selling food and nothing else.
 // The practice copy's operator key is forgotten once the practice tills are listed, so its list never changes.
 import { execFileSync } from "node:child_process";
@@ -17,6 +19,7 @@ const passkey = {
   webauthnVerifier: "CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F",
 };
 const KEEP = 3_100_000; // ledgers, about 180 days: just under the network's longest
+const kept = process.argv.includes("--keep") && JSON.parse(readFileSync(new URL("../web/config.json", import.meta.url)));
 const root = new URL("..", import.meta.url);
 const read = (path) => readFileSync(new URL(path, root));
 
@@ -74,7 +77,7 @@ const issuer = ({ code, exponent, modulus }) => xdr.ScVal.scvMap(
 );
 
 const wasm = {};
-for (const name of ["verifier", "faucet", "batch", "tillseal"]) {
+for (const name of kept ? ["tillseal"] : ["verifier", "faucet", "batch", "tillseal"]) {
   const code = read(`target/wasm32v1-none/release/${name}.wasm`);
   await send(admin, Operation.uploadContractWasm({ wasm: code }));
   wasm[name] = S.hash(code);
@@ -88,14 +91,20 @@ const create = async (name, constructorArgs = []) => {
 };
 
 // ---- test euros, the checker and the two copies of the contract ----
-const teur = new Asset("TEUR", mint.publicKey());
-const token = (await send(mint, Operation.createStellarAssetContract({ asset: teur }))).value;
-console.log(`TEUR: ${token}`);
-const lunchVerifier = await create("verifier", [bytes(read("web/artifacts/lunch.vk"))]);
-const cardVerifier = await create("verifier", [bytes(read("web/artifacts/card.vk"))]);
-const faucet = await create("faucet", [address(token)]);
-const batch = await create("batch");
-await send(mint, Operation.invokeContractFunction({ contract: token, function: "set_admin", args: [address(faucet)] }));
+async function helpers() {
+  const teur = new Asset("TEUR", mint.publicKey());
+  const token = (await send(mint, Operation.createStellarAssetContract({ asset: teur }))).value;
+  console.log(`TEUR: ${token}`);
+  const lunchVerifier = await create("verifier", [bytes(read("web/artifacts/lunch.vk"))]);
+  const cardVerifier = await create("verifier", [bytes(read("web/artifacts/card.vk"))]);
+  const faucet = await create("faucet", [address(token)]);
+  const batch = await create("batch");
+  await send(mint, Operation.invokeContractFunction({ contract: token, function: "set_admin", args: [address(faucet)] }));
+  return { token, asset: `TEUR:${mint.publicKey()}`, lunchVerifier, cardVerifier, faucet, batch };
+}
+const { token, asset, lunchVerifier, cardVerifier, faucet, batch } = kept
+  ? { ...kept.practice, lunchVerifier: kept.lunchVerifier, cardVerifier: kept.cardVerifier }
+  : await helpers();
 
 const practiceFile = JSON.parse(read("web/src/prover/practice-tills.json"));
 const official = JSON.parse(read("scripts/issuers.json")).issuers;
@@ -131,7 +140,7 @@ console.log(`${keys.length} entries kept for ${Math.floor((shortest * 5) / 86_40
 
 const config = {
   network, rpc, friendbot, lunchVerifier, cardVerifier,
-  practice: { tillseal: practice, token, asset: `TEUR:${mint.publicKey()}`, faucet, batch },
+  practice: { tillseal: practice, token, asset, faucet, batch },
   official: { tillseal: real },
   passkey,
 };

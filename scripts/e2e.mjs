@@ -31,23 +31,28 @@ const [a, b, sender] = await Promise.all([chain.newAccount({ money: true }), cha
 const adviser = await adviserKey(randomSecret());
 const pots = [];
 for (const [i, company] of [a, b].entries()) {
-  const invites = [Keypair.random(), Keypair.random(), Keypair.random()];
+  const inviter = Keypair.random();
   const terms = {
-    ...practiceDays(), meal: 800n, grocery: 200n, budget: 500n * TEUR, invites: invites.map((k) => k.rawPublicKey()), weekdays: 127, days_off: [],
+    ...practiceDays(), meal: 800n, grocery: 200n, budget: 500n * TEUR, inviter: inviter.rawPublicKey(), weekdays: 127, days_off: [],
     also_refuses: [[a, b][1 - i].publicKey()], adviser_key: adviser.publicKey,
   };
   const opened = await chain.invoke(id, "open", { company: company.publicKey(), terms }, company);
   record(`open: company ${i + 1} locks 500 TEUR`, opened.hash);
-  pots.push({ pot: opened.value, company, invites });
+  pots.push({ pot: opened.value, company, inviter });
 }
 const [one, two] = pots;
 // Ana has a separate secret for the second company: one secret in two pots would tie the two cards together.
 const [ana, ben, cleo, anaElsewhere] = [randomSecret(), randomSecret(), randomSecret(), randomSecret()];
-for (const [name, worker, invite, pot] of [["Ana", ana, one.invites[0], one.pot], ["Ben", ben, one.invites[1], one.pot],
-  ["Cleo", cleo, one.invites[2], one.pot], ["Ana", anaElsewhere, two.invites[0], two.pot]]) {
-  const { hash } = await chain.joinPot({ kit, id, pot, worker, invite });
+const join = async (name, worker, { pot, inviter }) => {
+  const invite = Keypair.random();
+  const { hash } = await chain.joinPot({ kit, id, pot, worker, invite, pass: (await chain.passes(id, pot, inviter))(invite) });
   record(`join: ${name} gets an empty card in pot ${pot}`, hash);
-}
+};
+await join("Ana", ana, one);
+await join("Ben", ben, one);
+await join("Ana", anaElsewhere, two);
+await assert.rejects(join("Mallory", randomSecret(), { pot: one.pot, inviter: two.inviter }), (e) => e.code === 8);
+record("no card for a link another company signed (local)");
 
 // ---- one lunch ----
 const prove = async (pot, worker, till, qr) => {
@@ -82,6 +87,12 @@ await send("claim: 12.50 restaurant receipt, 8.00 credited to Ana's card", "clai
 await refuse("receipt reused in the same pot", 13, first.args, honestData);
 await refuse("receipt reused in a pot that excludes the first company's", 13, elsewhere, elsewhereData);
 await refuse("second claim by Ana for the same day", 14, supper, supperData);
+
+// ---- the pot grows: more money, and one more person after the first lunch ----
+const added = await chain.invoke(id, "top_up", { pot: one.pot, amount: 100n * TEUR }, a);
+assert.equal(added.value, (500n - 8n + 100n) * TEUR);
+record("top up: company 1 adds 100 TEUR to its open pot", added.hash);
+await join("Cleo", cleo, one);
 
 // ---- a grocery, an unlisted shop, an old receipt ----
 await send("claim: 12.50 grocery receipt, 2.00 credited to Ben's card", "claim",

@@ -5,9 +5,10 @@ import { $, day, el, hex, money, onPress, ready, showError, toCents, toldText, t
 
 const { Keypair } = chain;
 const KEY = "tillseal.company"; // { key: "S…" }
-const POTS = "tillseal.pots"; // [{ kind, contract, company, pot, invites: ["S…"] }]
+const POTS = "tillseal.pots"; // [{ kind, contract, company, pot, inviter: "S…", invites: ["S…"] }]
 const load = (name, otherwise) => JSON.parse(localStorage.getItem(name)) ?? otherwise;
 const save = (name, value) => localStorage.setItem(name, JSON.stringify(value));
+const MOST_LINKS = 500; // at a time: the page shows every link it makes
 const cents = (n) => money(chain.unitsFromCents(n));
 
 let me;
@@ -63,7 +64,7 @@ function terms(form) {
   if (last < dayNumber()) throw new Error("The pot must not be over already.");
   if (Math.floor(first / 10_000) !== Math.floor(last / 10_000)) throw new Error("A pot stays in one calendar year, as the yearly tax figure does.");
   if (meal > 800n || grocery > 200n) throw new Error("Austria's guideline is at most 8 at a restaurant and 2 at a grocery shop.");
-  if (!Number.isInteger(people) || people < 1 || people > 20) throw new Error("1 to 20 people.");
+  if (!Number.isInteger(people) || people < 1 || people > MOST_LINKS) throw new Error(`1 to ${MOST_LINKS} people at a time. You can add more later.`);
   const adviser = field("adviser").replace(/\s|^0x/g, "");
   if (!/^[0-9a-f]{128}$/i.test(adviser)) throw new Error("The adviser's public key is 128 characters. They copy it from the adviser page.");
   const days_off = [...new Set(field("days_off").split(/[\s,]+/).filter(Boolean).map((d) => {
@@ -92,14 +93,14 @@ onPress($("#open"), $("#new-out"), async (box) => {
   const company = me.publicKey();
   if (wanted.budget > (await chain.balance(company, kind))) throw new Error("Not enough test money for this budget. Get more above.");
   const id = chain.contractId(kind);
-  const invites = Array.from({ length: people }, () => Keypair.random());
-  const args = { company, terms: { ...wanted, invites: invites.map((k) => k.rawPublicKey()) } };
+  const inviter = Keypair.random();
+  const args = { company, terms: { ...wanted, inviter: inviter.rawPublicKey() } };
   // Saved before sending: the links are the only way onto a card, so they must survive a closed tab.
   const expected = (await chain.build(id, "open", args, me)).result.unwrap();
-  const mine = { kind, contract: id, company, pot: expected, invites: invites.map((k) => k.secret()) };
+  const mine = { kind, contract: id, company, pot: expected, inviter: inviter.secret(), invites: newLinks(people) };
   save(POTS, [...load(POTS, []), mine]);
   const { value, hash } = await chain.invoke(id, "open", args, me);
-  save(POTS, load(POTS, []).map((p) => (p.invites[0] === mine.invites[0] ? { ...p, pot: value } : p)));
+  save(POTS, load(POTS, []).map((p) => (p.inviter === mine.inviter ? { ...p, pot: value } : p)));
   box.replaceChildren(el("p", { className: "good" }, "Pot created. ", txLink(hash)));
   await showAccount();
   await showPots();
@@ -107,9 +108,11 @@ onPress($("#open"), $("#new-out"), async (box) => {
 
 // ---- the pots ----
 
+const newLinks = (people) => Array.from({ length: people }, () => Keypair.random().secret());
+
 /** The stored pot number was a prediction until the transaction confirmed, so look from there on. */
 async function findPot(mine) {
-  const invite = hex(Keypair.fromSecret(mine.invites[0]).rawPublicKey());
+  const inviter = hex(Keypair.fromSecret(mine.inviter).rawPublicKey());
   for (let pot = mine.pot; ; pot++) { // ends at the first pot that does not exist
     let found;
     try {
@@ -118,16 +121,63 @@ async function findPot(mine) {
       if (error.code === 6) return null;
       throw error;
     }
-    if (found.company === mine.company && found.terms.invites.some((k) => hex(k) === invite)) return { pot, ...found };
+    if (found.company === mine.company && hex(found.terms.inviter) === inviter) return { pot, ...found };
   }
 }
 
-function link(mine, pot, secret, person) {
-  const url = new URL("lunch.html#" + new URLSearchParams({ c: mine.kind, pot, k: secret }), location.href).href;
-  const input = el("input", { readOnly: true, value: url });
-  const copy = el("button", { type: "button", className: "plain" }, "Copy");
-  copy.addEventListener("click", () => navigator.clipboard.writeText(url).then(() => (copy.textContent = "Copied")));
-  return el("div", {}, el("label", {}, `Link for person ${person} (send it to them alone)`, input), copy);
+function copyButton(label, text) {
+  const copy = el("button", { type: "button", className: "plain" }, label);
+  copy.addEventListener("click", () => navigator.clipboard.writeText(text()).then(() => (copy.textContent = "Copied")));
+  return copy;
+}
+
+/** Everyone's links, and more of them for people who join later. A link holds its own key and the inviter's word for it. */
+async function links(mine, pot, closed) {
+  const pass = await chain.passes(mine.contract, pot, Keypair.fromSecret(mine.inviter));
+  const url = (secret) => new URL("lunch.html#" + new URLSearchParams({
+    c: mine.kind, t: mine.contract, pot, k: secret, p: hex(pass(Keypair.fromSecret(secret))),
+  }), location.href).href;
+  const title = el("summary"), list = el("div");
+  const urls = [];
+  const show = (secrets) => {
+    for (const secret of secrets) {
+      const value = url(secret);
+      urls.push(value);
+      list.append(el("div", {}, el("label", {}, `Link for person ${urls.length} (send it to them alone)`, el("input", { readOnly: true, value })), copyButton("Copy", () => value)));
+    }
+    title.textContent = `Links for ${urls.length} ${urls.length === 1 ? "person" : "people"}`;
+  };
+  show(mine.invites);
+  const people = el("input", { type: "number", min: 1, max: MOST_LINKS, value: 1 });
+  const add = el("button", { type: "button", className: "plain" }, "Make more links");
+  const box = el("div", { ariaLive: "polite" });
+  onPress(add, box, async () => {
+    const count = Number(people.value);
+    if (!Number.isInteger(count) || count < 1 || count > MOST_LINKS) throw new Error(`1 to ${MOST_LINKS} people at a time.`);
+    const made = newLinks(count);
+    // Saved before they are shown: a link that was sent out must stay on this list.
+    save(POTS, load(POTS, []).map((p) => (p.inviter === mine.inviter ? { ...p, invites: [...p.invites, ...made] } : p)));
+    show(made);
+  });
+  return el("details", { className: "links" }, title, list, copyButton("Copy all links", () => urls.join("\n")),
+    !closed && el("label", {}, "More people? They can join while the pot is open", people), !closed && add, box);
+}
+
+/** More money for a pot that is running low. */
+function topUp(mine, pot) {
+  const input = el("input", { inputMode: "decimal", autocomplete: "off" });
+  const button = el("button", { type: "button", className: "plain" }, "Add to the pot");
+  const box = el("div", { ariaLive: "polite" });
+  onPress(button, box, async () => {
+    const amount = toCents(input.value);
+    if (!amount) throw new Error("Amounts are numbers above zero, such as 8 or 6.50.");
+    const units = chain.unitsFromCents(amount);
+    if (units > (await chain.balance(me.publicKey(), mine.kind))) throw new Error("Not enough test money for this. Get more above.");
+    await chain.invoke(mine.contract, "top_up", { pot, amount: units }, me);
+    await showAccount();
+    await showPots();
+  });
+  return el("div", {}, el("label", {}, "Add money, TEUR", input), button, box);
 }
 
 /** Payroll asks for one person's total with the card number they were given. */
@@ -166,9 +216,9 @@ async function potCard(mine) {
     el("div", { className: "figures" },
       figure("Left in the pot", money(left)),
       figure("On workers' cards", money(owed)),
-      figure("People with a card", `${joined} of ${t.invites.length}`)),
-    el("details", {}, el("summary", {}, `Links for ${mine.invites.length} people`),
-      ...mine.invites.map((secret, i) => link(mine, pot, secret, i + 1))),
+      figure("People with a card", `${joined} of ${mine.invites.length}`)),
+    await links(mine, pot, closed),
+    !closed && topUp(mine, pot),
     el("h4", {}, "Lunches paid"),
     el("p", { className: "muted" }, "You see the day and the amount, never who or where."),
     claims.length

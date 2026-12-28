@@ -32,6 +32,7 @@ export const PLAIN = {
   19: "Too early: the pot has not closed yet.",
   20: "The company pays no lunch money on that day.",
   21: "A till sells either meals (1) or groceries (2).",
+  22: "That is not an amount that can be added.",
 };
 
 export class Refused extends Error {
@@ -267,9 +268,9 @@ async function list(id, name, first, count) {
     key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(name), ...first.map(u32), u32(i)]),
     durability: xdr.ContractDataDurability.persistent,
   })));
+  const parts = Array.from({ length: Math.ceil(count / 100) }, (_, i) => keys.slice(100 * i, 100 * (i + 1)));
   const found = new Map();
-  for (let at = 0; at < keys.length; at += 100) {
-    const { entries } = await server().getLedgerEntries(...keys.slice(at, at + 100));
+  for (const { entries } of await Promise.all(parts.map((part) => server().getLedgerEntries(...part)))) {
     for (const e of entries) {
       const { key, val } = e.val.contractData;
       found.set(scValToNative(key).at(-1), scValToNative(val));
@@ -294,29 +295,49 @@ export async function ensureTill(id, issuer, certificate, kind, operator) {
 // ---- the worker's card ----
 // `kit` is a proving session from prover/index.js; `worker` is the secret that never leaves the device.
 
-/** Takes up an invite link's secret key: gives the worker an empty card. A new account sends it. */
-export async function joinPot({ kit, id, pot, worker, invite }) {
+/** What the inviter signs to let a link into a pot: `(invite) => message`, after one question to the network. */
+async function admissions(id, pot) {
+  const message = await read(id, "admission", { pot, invite: new Uint8Array(32) });
+  return (invite) => Uint8Array.from([...message.subarray(0, -32), ...invite.rawPublicKey()]);
+}
+
+/** Signs any number of links of one pot: `(invite) => pass`. */
+export async function passes(id, pot, inviter) {
+  const message = await admissions(id, pot);
+  return (invite) => inviter.sign(message(invite));
+}
+
+/** Takes up a link, its secret key and its pass: gives the worker an empty card. A new account sends it. */
+export async function joinPot({ kit, id, pot, worker, invite, pass }) {
   const { owner, salt } = await kit.joining(worker);
-  const [message, from] = await Promise.all([read(id, "invitation", { pot, owner, salt }), sender()]);
-  const args = { pot, invite: invite.rawPublicKey(), signature: invite.sign(message), owner, salt };
+  const [{ terms }, admission, message] = await Promise.all([
+    read(id, "pot", { pot }), admissions(id, pot), read(id, "invitation", { pot, owner, salt }),
+  ]);
+  // The contract would refuse it too, but can only say that some signature is wrong.
+  if (!Keypair.fromPublicKey(StrKey.encodeEd25519PublicKey(terms.inviter)).verify(admission(invite), pass)) throw new Refused({ code: 8 });
+  const from = await sender();
+  const args = { pot, invite: invite.rawPublicKey(), pass, signature: invite.sign(message), owner, salt };
   return invoke(id, "join", args, from);
 }
 
 /**
- * A company with 1,000 TEUR, its pot, and a card for each worker, in one transaction: `terms.invites` must be the public
- * keys of `invites`, one for each of `workers`. Everything is prepared while `funded` brings the company its first XLM.
+ * A company with 1,000 TEUR, its pot, and a card for each worker, in one transaction. Everything is prepared while
+ * `funded` brings the company its first XLM.
  */
-export async function practicePot({ kit, id, company, funded, terms, invites, workers }) {
+export async function practicePot({ kit, id, company, funded, terms: wanted, workers }) {
   const { batch, token, faucet } = config.practice;
   const by = company.publicKey();
   const cards = await Promise.all(workers.map((worker) => kit.joining(worker)));
+  const inviter = Keypair.random(), invites = workers.map(() => Keypair.random());
+  const terms = { ...wanted, inviter: inviter.rawPublicKey() };
   for (let tries = 1; ; tries++) {
     // The links sign the pot's number before the pot exists. If someone else's pot takes the number first, nothing in
     // this transaction happens, and the next number is tried.
     const pot = await nextPot(id);
+    const pass = await passes(id, pot, inviter);
     const joins = await Promise.all(cards.map(async ({ owner, salt }, i) => {
       const signature = invites[i].sign(await read(id, "invitation", { pot, owner, salt }));
-      return [id, "join", { pot, invite: invites[i].rawPublicKey(), signature, owner, salt }];
+      return [id, "join", { pot, invite: invites[i].rawPublicKey(), pass: pass(invites[i]), signature, owner, salt }];
     }));
     // By hand: the SDK's own description of a token does not know `trust` yet.
     const trustline = [token, "trust", [new Address(by).toScVal()]];

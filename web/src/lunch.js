@@ -12,7 +12,7 @@ const params = new URLSearchParams(location.hash.slice(1));
 const kind = params.get("c") === "official" ? "official" : "practice";
 const pot = Number(params.get("pot") ?? NaN);
 
-let id, invite, kit, worker, info, state, joined, wallet;
+let id, invite, pass, kit, worker, info, state, joined, wallet;
 
 const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const slot = () => `tillseal.card.${id}.${pot}`;
@@ -31,6 +31,9 @@ async function start() {
     $("#no-link").hidden = false;
     return;
   }
+  // Another contract's pot with the same number is another company's.
+  if (params.get("t") !== id) throw new Error("This link is for an earlier version of TillSeal. Ask your company for a new one.");
+  if (/^[0-9a-f]{128}$/.test(params.get("p"))) pass = Uint8Array.from(params.get("p").match(/../g), (h) => parseInt(h, 16));
   $("#kind").textContent = kind === "practice" ? "Practice receipts from test tills." : "Real Austrian receipts, paid in test money.";
   const { randomSecret, session } = await import("./prover/index.js");
   worker = localStorage.getItem(slot());
@@ -50,10 +53,10 @@ async function show() {
   $("#backup").value = worker;
   $("#pot").replaceChildren(
     el("p", {}, `${day(t.first)} to ${day(t.last)}: up to ${cents(t.meal)} a day at a restaurant, ${cents(t.grocery)} at a grocery shop, on ${WEEK.filter((_, i) => (t.weekdays >> i) & 1).join(", ")}. Lunches are taken until ${when(info.closes)}.`),
-    el("p", {}, `${info.joined} of ${t.invites.length} people hold a card here. Your lunches hide among them.`,
+    el("p", {}, `${info.joined === 1 ? "1 person holds" : `${info.joined} people hold`} a card here. Your lunches hide among them.`,
       info.joined < 5 ? " That is few: a day and an amount may point to you." : ""),
   );
-  $("#join").hidden = joined || !invite;
+  $("#join").hidden = joined || !invite || !pass;
   $("#balance").replaceChildren(joined
     ? lunchCard("On your card", state.balance, state.balance, `Lunch money this year: ${cents(state.total)}`)
     : el("p", { className: "muted" }, invite ? "You have no card here yet." : "No card here. Open your company's link, or restore your backup code."));
@@ -63,7 +66,7 @@ async function show() {
 }
 
 onPress($("#join"), $("#join-out"), async (box) => {
-  const { hash } = await chain.joinPot({ kit, id, pot, worker, invite });
+  const { hash } = await chain.joinPot({ kit, id, pot, worker, invite, pass });
   box.replaceChildren(el("p", { className: "good" }, "You have a card. ", txLink(hash)));
   await show();
 }, cardButtons);
@@ -205,7 +208,9 @@ onPress($("#claim"), $("#claim-out"), async (box) => {
 onPress($("#cash"), $("#cash-out"), async (box) => {
   const to = $("#to").value.trim();
   const amount = toCents($("#cash-amount").value);
-  if (!StrKey.isValidEd25519PublicKey(to) && !StrKey.isValidContract(to)) throw new Error("That is not a G… or C… address.");
+  if (![StrKey.isValidEd25519PublicKey, StrKey.isValidContract, StrKey.isValidMed25519PublicKey].some((valid) => valid(to))) {
+    throw new Error("That is not a G…, C… or M… address.");
+  }
   if (!amount) throw new Error("Enter an amount such as 5.00.");
   const [args, by] = await Promise.all([chain.proveSpend({ kit, id, pot, worker, to, cents: amount }), chain.sender()]);
   const { hash } = await chain.invoke(id, "spend", args, by);
