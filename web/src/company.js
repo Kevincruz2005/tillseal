@@ -137,7 +137,7 @@ async function links(mine, pot, closed) {
   const url = (secret) => new URL("lunch.html#" + new URLSearchParams({
     c: mine.kind, t: mine.contract, pot, k: secret, p: hex(pass(Keypair.fromSecret(secret))),
   }), location.href).href;
-  const title = el("summary"), list = el("div");
+  const title = el("summary"), list = el("div", { className: "link-list" });
   const urls = [];
   const show = (secrets) => {
     for (const secret of secrets) {
@@ -159,7 +159,7 @@ async function links(mine, pot, closed) {
     save(POTS, load(POTS, []).map((p) => (p.inviter === mine.inviter ? { ...p, invites: [...p.invites, ...made] } : p)));
     show(made);
   });
-  return el("details", { className: "links" }, title, list, copyButton("Copy all links", () => urls.join("\n")),
+  return el("details", { className: "links" }, title, copyButton("Copy all links", () => urls.join("\n")), list,
     !closed && el("label", {}, "More people? They can join while the pot is open", people), !closed && add, box);
 }
 
