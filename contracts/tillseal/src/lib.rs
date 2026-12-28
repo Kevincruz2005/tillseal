@@ -5,7 +5,7 @@
 //! card's balance.
 use soroban_sdk::{
     contract, contractclient, contractevent, contractimpl, contracttype, crypto::bn254::Bn254Fr, token, xdr::ToXdr,
-    Address, Bytes, BytesN, Env, IntoVal, Val, Vec, U256,
+    Address, Bytes, BytesN, Env, IntoVal, MuxedAddress, Val, Vec, U256,
 };
 
 mod cert;
@@ -107,7 +107,7 @@ fn token(e: &Env) -> token::Client<'_> {
     token::Client::new(e, &e.storage().instance().get(&Key::Token).unwrap())
 }
 
-fn pay(e: &Env, to: &Address, amount: i128) {
+fn pay(e: &Env, to: impl Into<MuxedAddress>, amount: i128) {
     token(e).transfer(&e.current_contract_address(), to, &amount);
 }
 
@@ -401,8 +401,9 @@ impl TillSeal {
     pub fn scope(e: Env, pot: u32) -> BytesN<32> {
         short_hash(&e, &here(&e, pot))
     }
-    /// The number a cash-out proof carries so that only `to` can be paid.
-    pub fn payee(e: Env, pot: u32, to: Address) -> BytesN<32> {
+    /// The number a cash-out proof carries so that only `to` can be paid. It covers the customer number in an exchange's
+    /// M… address too.
+    pub fn payee(e: Env, pot: u32, to: MuxedAddress) -> BytesN<32> {
         let mut bytes = here(&e, pot);
         bytes.append(&to.to_xdr(&e));
         short_hash(&e, &bytes)
@@ -493,7 +494,7 @@ impl TillSeal {
 
     /// Cashes money off a card to `to`, or tells the year's total (`cents` 0, `owner` and `total` shown). Anyone may
     /// send it: the proof fixes who is paid. Works after the pot has closed, because the money is the worker's.
-    pub fn spend(e: Env, pot: u32, to: Address, change: Change, proof: Bytes) -> Result<(), Error> {
+    pub fn spend(e: Env, pot: u32, to: MuxedAddress, change: Change, proof: Bytes) -> Result<(), Error> {
         let store = e.storage().persistent();
         let mut p = load(&e, pot)?;
         if !store.has(&Key::CardRoot(pot, change.card_root.clone())) {
@@ -533,7 +534,7 @@ impl TillSeal {
         if amount > 0 {
             p.owed -= amount;
             save(&e, &Key::Pot(pot), &p);
-            pay(&e, &to, amount);
+            pay(&e, to, amount);
         }
         Ok(())
     }

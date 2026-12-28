@@ -8,7 +8,7 @@ use soroban_sdk::{
     symbol_short,
     testutils::{
         storage::{Instance as _, Persistent as _},
-        Address as _, Events as _, Ledger as _,
+        Address as _, Events as _, Ledger as _, MuxedAddress as _,
     },
     token::{Client as Token, StellarAssetClient},
     vec, Event as _,
@@ -494,6 +494,20 @@ fn what_is_written_lasts_and_a_used_receipt_stays_used() {
     assert_eq!(w.submit(w.pot, &again), Err(Error::AlreadyUsed));
     assert_eq!(w.spend(w.pot, &w.company, &ch), Err(Error::CardSpent));
     assert_eq!(w.claim(500, 3), Ok(1));
+    w.adds_up();
+}
+
+/// An exchange gives each customer a number inside one shared address. The proof fixes the number too.
+#[test]
+fn a_cash_out_can_go_to_an_exchange_customer() {
+    let w = World::new();
+    w.claim(800, 1).unwrap();
+    let to = Address::generate(&w.e);
+    let customer = |id: u64| MuxedAddress::new(to.clone(), id);
+    assert_ne!(w.c.payee(&w.pot, &customer(1)), w.c.payee(&w.pot, &customer(2)));
+    assert_ne!(w.c.payee(&w.pot, &customer(1)), w.c.payee(&w.pot, &to));
+    flat(w.c.try_spend(&w.pot, &customer(1), &w.change(w.pot, 300, 1), &bytes(&w.e, b"ok"))).unwrap();
+    assert_eq!(w.has(&to), 300 * CENT);
     w.adds_up();
 }
 
