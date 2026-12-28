@@ -48,8 +48,9 @@ pub struct Terms {
     pub grocery: u64,
     /// In the token's smallest unit.
     pub budget: i128,
-    /// One ed25519 public key per person. Its secret half travels in that person's link and works once.
-    pub invites: Vec<BytesN<32>>,
+    /// The ed25519 public key that signs each person's link. Links can be made at any time, so people can be added while
+    /// the pot runs, and the pot stays the same size however many there are.
+    pub inviter: BytesN<32>,
     /// The days of the week with lunch money: bit 0 is Monday, bit 6 is Sunday.
     pub weekdays: u32,
     /// Further days without it, such as holidays.

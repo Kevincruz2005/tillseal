@@ -22,7 +22,6 @@ const MODULUS: [u8; 32] = [
 ];
 /// A mistyped year must not lock the money away for good.
 const FURTHEST_END: i64 = 365;
-const MOST_INVITES: u32 = 20;
 const MOST_REFUSED: u32 = 10;
 const MOST_DAYS_OFF: u32 = 60;
 /// About a day, at five seconds a ledger.
@@ -142,7 +141,6 @@ fn on_curve(e: &Env, key: &BytesN<64>) -> bool {
 fn check(e: &Env, t: &Terms) -> Result<i64, Error> {
     let (first, last) = date::day(t.first).zip(date::day(t.last)).ok_or(Error::BadTerms)?;
     let today = date::today(e.ledger().timestamp());
-    let distinct = (0..t.invites.len()).all(|i| t.invites.first_index_of(t.invites.get_unchecked(i)) == Some(i));
     let good = first <= last
         && last >= today
         && t.first / 10_000 == t.last / 10_000
@@ -150,8 +148,6 @@ fn check(e: &Env, t: &Terms) -> Result<i64, Error> {
         && (1..=MEAL).contains(&t.meal)
         && (1..=GROCERY).contains(&t.grocery)
         && t.budget > 0
-        && (1..=MOST_INVITES).contains(&t.invites.len())
-        && distinct
         && (1..=127).contains(&t.weekdays)
         && t.days_off.len() <= MOST_DAYS_OFF
         && t.days_off.iter().all(|d| date::day(d).is_some())
@@ -330,6 +326,12 @@ impl TillSeal {
 
     // ---- cards ----
 
+    /// What the pot's inviter signs to let the holder of `invite`'s secret half in.
+    pub fn admission(e: Env, pot: u32, invite: BytesN<32>) -> Bytes {
+        let mut message = here(&e, pot);
+        message.extend_from_array(&invite.to_array());
+        message
+    }
     /// What the invite key in a person's link signs to bind that link to their card.
     pub fn invitation(e: Env, pot: u32, owner: BytesN<32>, salt: BytesN<32>) -> Bytes {
         let mut message = here(&e, pot);
@@ -337,12 +339,14 @@ impl TillSeal {
         message.extend_from_array(&salt.to_array());
         message
     }
-    /// Gives the holder of a link an empty card. Anyone may send it: only the link's holder can produce the signature.
+    /// Gives the holder of a link an empty card. Anyone may send it: `pass` is the company's word that this link is one of
+    /// its own, and only the link's holder can produce `signature`.
     /// `owner` and `salt` come from the worker's secret, which the contract never sees. Returns the card's place.
     pub fn join(
         e: Env,
         pot: u32,
         invite: BytesN<32>,
+        pass: BytesN<64>,
         signature: BytesN<64>,
         owner: BytesN<32>,
         salt: BytesN<32>,
@@ -353,7 +357,7 @@ impl TillSeal {
         }
         let store = e.storage().persistent();
         let used = Key::Invite(pot, invite.clone());
-        if !p.terms.invites.contains(&invite) || store.has(&used) {
+        if store.has(&used) {
             return Err(Error::BadInvite);
         }
         if !(canonical(&owner) && canonical(&salt)) {
@@ -364,6 +368,7 @@ impl TillSeal {
             return Err(Error::AlreadyJoined);
         }
         // A wrong signature traps here: the host offers no check that returns false.
+        e.crypto().ed25519_verify(&p.terms.inviter, &Self::admission(e.clone(), pot, invite.clone()), &pass);
         let message = Self::invitation(e.clone(), pot, owner.clone(), salt.clone());
         e.crypto().ed25519_verify(&invite, &message, &signature);
         save(&e, &used, &());

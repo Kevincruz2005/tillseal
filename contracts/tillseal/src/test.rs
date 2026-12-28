@@ -132,7 +132,7 @@ impl<'a> World<'a> {
             meal: 800,
             grocery: 200,
             budget: 100_000 * CENT,
-            invites: vec![e, invite(e, &key(1)), invite(e, &key(2)), invite(e, &key(3))],
+            inviter: invite(e, &inviter()),
             weekdays: 127,
             days_off: vec![e, 20261225],
             also_refuses: vec![e],
@@ -147,7 +147,13 @@ impl<'a> World<'a> {
 
     fn try_join(&self, pot: u32, seed: u8, owner: &BytesN<32>, salt: &BytesN<32>) -> Result<u32, Error> {
         let k = key(seed);
-        flat(self.c.try_join(&pot, &invite(&self.e, &k), &self.sign(pot, owner, salt, &k), owner, salt))
+        flat(self.c.try_join(&pot, &invite(&self.e, &k), &self.pass(pot, &k), &self.sign(pot, owner, salt, &k), owner, salt))
+    }
+
+    /// The company's word that this link is its own.
+    fn pass(&self, pot: u32, link: &SigningKey) -> BytesN<64> {
+        let message: List<u8> = self.c.admission(&pot, &invite(&self.e, link)).iter().collect();
+        BytesN::from_array(&self.e, &inviter().sign(&message).to_bytes())
     }
 
     fn join(&self, pot: u32, seed: u8, owner: u32, salt: u32) -> u32 {
@@ -242,6 +248,11 @@ fn bytes(e: &Env, b: &[u8]) -> Bytes {
 
 fn key(seed: u8) -> SigningKey {
     SigningKey::from_bytes(&[seed; 32])
+}
+
+/// Signs the links of every pot here.
+fn inviter() -> SigningKey {
+    key(200)
 }
 
 fn invite(e: &Env, k: &SigningKey) -> BytesN<32> {
@@ -351,7 +362,7 @@ fn bad_terms_are_refused_and_move_no_money() {
     let w = World::new();
     let e = &w.e;
     let before = w.has(&w.company);
-    let changes: [fn(&mut Terms, &Env); 16] = [
+    let changes: [fn(&mut Terms, &Env); 14] = [
         |t, _| t.weekdays = 0,
         |t, _| t.weekdays = 128,
         |t, _| t.first = 20261228,
@@ -364,8 +375,6 @@ fn bad_terms_are_refused_and_move_no_money() {
         |t, _| t.grocery = 201,
         |t, _| t.grocery = 0,
         |t, _| t.budget = 0,
-        |t, e| t.invites = vec![e],
-        |t, _| t.invites.push_back(t.invites.get_unchecked(0)),
         |t, e| t.days_off = vec![e, 20261232],
         |t, e| t.adviser_key = BytesN::from_array(e, &[0; 64]),
     ];
@@ -390,18 +399,48 @@ fn a_card_starts_empty_and_is_given_once() {
     assert_eq!(w.c.pot(&w.pot).joined, 1);
     let (owner, salt) = (code(e, 7), code(e, 8));
     assert_eq!(w.try_join(w.pot, 1, &owner, &salt), Err(Error::BadInvite), "a link works once");
-    assert_eq!(w.try_join(w.pot, 9, &owner, &salt), Err(Error::BadInvite), "a link nobody made");
     assert_eq!(w.try_join(w.pot, 2, &code(e, 1), &salt), Err(Error::AlreadyJoined), "one person, one card");
     assert_eq!(w.try_join(w.pot, 2, &BytesN::from_array(e, &MODULUS), &salt), Err(Error::BadNumber));
     assert_eq!(w.try_join(7, 2, &owner, &salt), Err(Error::NoSuchPot));
     // the signature covers the pot, the owner and the salt
     let k = key(2);
     let signature = w.sign(w.pot, &owner, &salt, &k);
-    assert!(w.c.try_join(&w.pot, &invite(e, &k), &signature, &owner, &code(e, 9)).is_err());
+    let pass = w.pass(w.pot, &k);
+    assert!(w.c.try_join(&w.pot, &invite(e, &k), &pass, &signature, &owner, &code(e, 9)).is_err());
     e.set_auths(&[]); // anyone may send it
-    assert_eq!(w.c.join(&w.pot, &invite(e, &k), &signature, &owner, &salt), 1);
+    assert_eq!(w.c.join(&w.pot, &invite(e, &k), &pass, &signature, &owner, &salt), 1);
     w.at(CLOSES);
     assert_eq!(w.try_join(w.pot, 3, &code(e, 10), &salt), Err(Error::Closed));
+}
+
+#[test]
+fn only_the_company_s_own_links_give_a_card() {
+    let w = World::new();
+    let e = &w.e;
+    let other = w.c.open(&w.company, &w.terms());
+    let (owner, salt, k) = (code(e, 7), code(e, 8), key(2));
+    let signature = w.sign(w.pot, &owner, &salt, &k);
+    let join = |pass: &BytesN<64>| w.c.try_join(&w.pot, &invite(e, &k), pass, &signature, &owner, &salt);
+    // signed by the link's own key, meant for another pot, meant for another link
+    let own: List<u8> = w.c.admission(&w.pot, &invite(e, &k)).iter().collect();
+    assert!(join(&BytesN::from_array(e, &k.sign(&own).to_bytes())).is_err());
+    assert!(join(&w.pass(other, &k)).is_err());
+    assert!(join(&w.pass(w.pot, &key(3))).is_err());
+    assert_eq!(w.c.cards(&w.pot), 1);
+    assert!(join(&w.pass(w.pot, &k)).is_ok());
+}
+
+/// Links are made whenever they are needed, so a pot has no fixed number of people.
+#[test]
+fn people_can_be_added_while_the_pot_runs() {
+    let w = World::new();
+    w.claim(800, 1).unwrap();
+    for n in 2..=60u32 {
+        w.e.cost_estimate().budget().reset_unlimited();
+        w.join(w.pot, n as u8, 100 + n, 200 + n);
+    }
+    assert_eq!((w.c.pot(&w.pot).joined, w.c.cards(&w.pot)), (60, 61));
+    assert_eq!(w.c.card(&w.pot, &1), code(&w.e, 3001), "the lunch between them keeps its place");
 }
 
 #[test]
@@ -890,8 +929,6 @@ fn measure() {
     // the largest pot the rules allow
     let company = Address::generate(&e);
     StellarAssetClient::new(&e, &token).mint(&company, &(100_000 * CENT));
-    let mut invites = vec![&e];
-    (1..=20).for_each(|i| invites.push_back(invite(&e, &key(i))));
     let mut also_refuses = vec![&e];
     (0..10).for_each(|_| also_refuses.push_back(Address::generate(&e)));
     let mut days_off = vec![&e];
@@ -904,7 +941,7 @@ fn measure() {
             meal: 800,
             grocery: 200,
             budget: 100_000 * CENT,
-            invites,
+            inviter: invite(&e, &inviter()),
             weekdays: 127,
             days_off,
             also_refuses,
@@ -915,7 +952,9 @@ fn measure() {
     let (owner, salt) = (code(&e, 1), code(&e, 2));
     let message: List<u8> = c.invitation(&pot, &owner, &salt).iter().collect();
     let signature = BytesN::from_array(&e, &key(1).sign(&message).to_bytes());
-    c.join(&pot, &invite(&e, &key(1)), &signature, &owner, &salt);
+    let message: List<u8> = c.admission(&pot, &invite(&e, &key(1))).iter().collect();
+    let pass = BytesN::from_array(&e, &inviter().sign(&message).to_bytes());
+    c.join(&pot, &invite(&e, &key(1)), &pass, &signature, &owner, &salt);
     show("join");
     let card_root = || {
         let mut hasher = tree::Hasher::new(&e);
