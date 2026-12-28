@@ -299,6 +299,21 @@ impl TillSeal {
         e.storage().instance().extend_ttl(longest.saturating_sub(DAY_OF_LEDGERS), longest);
         Ok(id)
     }
+    /// Adds the company's money to a pot that is still taking lunches. Returns what is left in it now.
+    pub fn top_up(e: Env, pot: u32, amount: i128) -> Result<i128, Error> {
+        let mut p = load(&e, pot)?;
+        p.company.require_auth();
+        if e.ledger().timestamp() >= p.closes {
+            return Err(Error::Closed);
+        }
+        if amount <= 0 {
+            return Err(Error::BadAmount);
+        }
+        p.left = p.left.checked_add(amount).ok_or(Error::BadAmount)?;
+        save(&e, &Key::Pot(pot), &p);
+        token(&e).transfer(&p.company, e.current_contract_address(), &amount);
+        Ok(p.left)
+    }
     /// Sends the company what never reached a card, once the pot has closed. Money on cards stays.
     pub fn close(e: Env, pot: u32) -> Result<i128, Error> {
         let mut p = load(&e, pot)?;

@@ -404,6 +404,28 @@ fn a_card_starts_empty_and_is_given_once() {
     assert_eq!(w.try_join(w.pot, 3, &code(e, 10), &salt), Err(Error::Closed));
 }
 
+#[test]
+fn a_company_adds_money_while_the_pot_is_open() {
+    let w = World::new();
+    let before = w.has(&w.company);
+    assert_eq!(w.c.top_up(&w.pot, &(500 * CENT)), 100_500 * CENT);
+    assert_eq!(w.e.auths()[0].0, w.company);
+    assert_eq!(w.has(&w.company), before - 500 * CENT);
+    w.adds_up();
+    for amount in [0, -1, i128::MIN, i128::MAX] {
+        assert_eq!(flat(w.c.try_top_up(&w.pot, &amount)), Err(Error::BadAmount));
+    }
+    assert!(w.c.try_top_up(&w.pot, &(10_000_000 * CENT)).is_err(), "more than the company has");
+    assert_eq!(flat(w.c.try_top_up(&7, &1)), Err(Error::NoSuchPot));
+    w.e.set_auths(&[]);
+    assert!(w.c.try_top_up(&w.pot, &CENT).is_err(), "only the company pays in");
+    w.e.mock_all_auths();
+    w.at(CLOSES);
+    assert_eq!(flat(w.c.try_top_up(&w.pot, &CENT)), Err(Error::Closed));
+    assert_eq!(w.c.close(&w.pot), 100_500 * CENT);
+    w.adds_up();
+}
+
 /// Everything a call writes is kept for the longest the network allows, and running out does not free a one-time code.
 #[test]
 fn what_is_written_lasts_and_a_used_receipt_stays_used() {
@@ -691,7 +713,7 @@ fn only_the_company_opens_its_pot() {
     assert!(w.c.try_open(&w.company, &w.terms()).is_err());
 }
 
-/// Random lunches, cash-outs, closes and jumps in time: the contract always holds exactly what it owes.
+/// Random lunches, cash-outs, top-ups, closes and jumps in time: the contract always holds exactly what it owes.
 #[test]
 fn walk_the_money_always_adds_up() {
     let mut seen = [0u32; 3]; // lunches, cash-outs, closes
@@ -705,7 +727,7 @@ fn walk_the_money_always_adds_up() {
             x ^= x << 13;
             x ^= x >> 7;
             x ^= x << 17;
-            match x % 4 {
+            match x % 5 {
                 0 => {
                     if let Ok(Ok((_, day))) = w.c.try_window(&w.pot) {
                         let l = Lunch { day, ..w.lunch(w.pot, 1 + (x >> 16) % 800, step) };
@@ -713,6 +735,9 @@ fn walk_the_money_always_adds_up() {
                     }
                 }
                 1 => seen[1] += w.spend(w.pot, &to, &w.change(w.pot, 1 + (x >> 16) % 900, step)).is_ok() as u32,
+                4 => {
+                    let _ = w.c.try_top_up(&w.pot, &((x >> 16) as i128 % 900 * CENT));
+                }
                 2 => seen[2] += matches!(w.c.try_close(&w.pot), Ok(Ok(v)) if v > 0) as u32,
                 _ => {
                     now += (x >> 24) % DAY;

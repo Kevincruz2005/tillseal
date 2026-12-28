@@ -24,6 +24,7 @@ pub enum Error {
     StillOpen = 19,
     DayOff = 20,
     BadKind = 21,
+    BadAmount = 22,
 }
 
 /// Who certifies tills. `code` is the number printed on receipts as R1-AT<code>. One code may have several keys.
