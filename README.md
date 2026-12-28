@@ -8,6 +8,8 @@ Private lunch allowances on Stellar, using zero-knowledge proofs of signed Austr
 
 **[Try the demo](https://tillseal.vercel.app/demo.html)** (no wallet, no sign-up, testnet money) · [Watch it (2:26)](https://youtu.be/Zt3ux35Kp9w) · [Site](https://tillseal.vercel.app) · [How the protocol works](docs/design.md)
 
+Built during [Stellar Hacks: Full Orbit](https://dorahacks.io/build/57000); the first commit is from 25 December 2026.
+
 ![A receipt on the left; on the right, the sealed envelope the company gets: 8 euros and the day](docs/landing.png)
 
 ## The problem
@@ -16,7 +18,10 @@ Austrian wage tax guidelines set €8 a day for meals. When workers hand in rece
 can see where each one ate, when, and what.
 
 Every expense receipt tells an employer more than the amount. TillSeal starts with lunch in Austria, because tills there
-already sign each receipt.
+already sign each receipt. Germany is the natural next country: every receipt there must carry a check value from the till's
+certified security module ([KassenSichV § 6](https://www.gesetze-im-internet.de/kassensichv/__6.html)).
+
+**Who it is for:** Austrian employers who give a meal allowance, their workers, and their tax advisers.
 
 ## The answer
 
@@ -39,7 +44,8 @@ about 136M of 400M instructions) and move the money in the same transaction.
 
 ## Check it yourself
 
-Every row links to a real testnet transaction from [the last end-to-end run](docs/testnet-run.json).
+Every row links to a real testnet transaction from [the last end-to-end run](docs/testnet-run.json). `npm run verify` checks
+the whole run against Stellar's public server in a few seconds, with nothing to install and no keys.
 
 | Attempt | Result |
 | --- | --- |
@@ -93,6 +99,7 @@ test that covers it.
 ```sh
 cargo test                   # contracts, with real proofs through the real verifier
 npm test                     # proofs and pages; BB=/path/to/bb adds a check with the native verifier
+npm run verify               # the recorded testnet transactions, read-only
 node scripts/e2e.mjs         # full flow on testnet, writes docs/testnet-run.json
 ```
 
