@@ -6,7 +6,7 @@
 
 Private lunch allowances on Stellar, using zero-knowledge proofs of signed Austrian till receipts.
 
-**[Try the demo](https://tillseal.vercel.app/demo.html)** (no wallet, no sign-up, testnet money) · [Site](https://tillseal.vercel.app) · [How the protocol works](docs/design.md)
+**[Try the demo](https://tillseal.vercel.app/demo.html)** (no wallet, no sign-up, testnet money) · [Watch it (2:26)](https://youtu.be/Zt3ux35Kp9w) · [Site](https://tillseal.vercel.app) · [How the protocol works](docs/design.md)
 
 ![A receipt on the left; on the right, the sealed envelope the company gets: 8 euros and the day](docs/landing.png)
 
@@ -14,6 +14,9 @@ Private lunch allowances on Stellar, using zero-knowledge proofs of signed Austr
 
 Austrian wage tax guidelines set €8 a day for meals. When workers hand in receipts to get it, the company or its app
 can see where each one ate, when, and what.
+
+Every expense receipt tells an employer more than the amount. TillSeal starts with lunch in Austria, because tills there
+already sign each receipt.
 
 ## The answer
 
@@ -23,6 +26,8 @@ Austrian tills already sign their receipts (RKSV) and print the signature as a Q
 2. Their own device proves that a listed till signed the receipt, and what it pays. Only an encrypted copy of the receipt, for the tax adviser, leaves the device.
 3. A Soroban contract checks the proof and puts the money on a card whose balance only the worker can read.
 4. The company sees the day and the amount. Its tax adviser, and only its tax adviser, can open the receipt for records.
+
+A company can add people and money while a pot is running. The more people share a pot, the better each one hides.
 
 The till's signature (ECDSA P-256) is verified in a Noir circuit on the worker's device, and the till's certificate
 (RSA-4096) in the contract.
@@ -38,15 +43,18 @@ Every row links to a real testnet transaction from [the last end-to-end run](doc
 
 | Attempt | Result |
 | --- | --- |
-| Claim a €12.50 restaurant receipt | [€8.00 credited](https://stellar.expert/explorer/testnet/tx/61587287c95f1ec5c41e753db607c697cde1551b44042057f08dcb15b38d852f) |
-| Send an €8 claim as €80 | [Refused](https://stellar.expert/explorer/testnet/tx/1bc6a9d1bfb9b87a617c9e24f20412161d7461ddd0939bfaf18fc240aeef4f72) |
-| Use the same receipt twice | [Refused](https://stellar.expert/explorer/testnet/tx/555a810a7c6e73b787db432458acf888b2edcbfd670d6b6c46094237ae28dc25) |
-| Claim a second lunch on the same day | [Refused](https://stellar.expert/explorer/testnet/tx/c6c10eab2c4f2cb98dee2fd9dd4ea3536d5fb7151f2c1e27b00e7cc6bbe5324d) |
-| Claim a receipt ten days old | [Refused](https://stellar.expert/explorer/testnet/tx/b9b714e0a91fcf57b1af57b1b8c9fe5501db477d119b0baca23519e92bb5a270) |
-| Cash out €5 without saying which card | [Paid](https://stellar.expert/explorer/testnet/tx/d90e8a4cb5552d6d5cae4413aff23836c21db06ce35d87a0471e07bc18d826be) |
+| Claim a €12.50 restaurant receipt | [€8.00 credited](https://stellar.expert/explorer/testnet/tx/58b2f4df975a38b8eaf3aef1afb71962d3939e37f54b1185cc7716d18ae6379f) |
+| Send an €8 claim as €80 | [Refused](https://stellar.expert/explorer/testnet/tx/a8a87571940368c991ce30a927e3c6b0e6c25642e39916e406ae66f5c68a6cbf) |
+| Use the same receipt twice | [Refused](https://stellar.expert/explorer/testnet/tx/9359bc1a9a4a967c3cf687afc241f4d74bca7f81495cbc3f65e3434f6d7eacff) |
+| Claim a second lunch on the same day | [Refused](https://stellar.expert/explorer/testnet/tx/058748663754f2f762f51c60ace239d5b3487b4410814ee17608580e5050268c) |
+| Claim a receipt ten days old | [Refused](https://stellar.expert/explorer/testnet/tx/bd9fd215132daf84cf021ee878811da336f57b4f798e9581074d99136f817215) |
+| Add €100 to a running pot | [Added](https://stellar.expert/explorer/testnet/tx/d00afaeb62e932d878d24747b89f5fbb02a12784f3ca7af9dc92eb19b9c1d1f2) |
+| Cash out €5 without saying which card | [Paid](https://stellar.expert/explorer/testnet/tx/5dfa9c858f8c38a5729b8e183c59c5d2119ec0c181994a805e8b403f8463e1a9) |
 
-**Status:** Stellar testnet, test money only. The demo uses practice receipts from test tills; three genuine Austrian receipts
-were also checked in simulation. Receipts from closed till systems (`AT0`) are not supported.
+**What is real:** the proofs, the contracts and every transaction above, on Stellar testnet. The money is test money, and the
+demo's receipts come from practice tills. Three genuine Austrian receipts (two from 2018, one from November 2026) pass as
+well, checked in simulation: the official deployment accepts their tills' certificates, and the deployed verifier accepts
+their proofs.
 
 ## Run
 
@@ -77,12 +85,13 @@ tax adviser ◄─ circuits/open ◄─ encrypted copy ◄──┘
 | `web` | The pages, with proving in the browser (Barretenberg 6.1.0) |
 | `scripts` | Deployment, end-to-end test, circuit build |
 
-[docs/design.md](docs/design.md) describes the protocol and what is public and what is hidden.
+[docs/design.md](docs/design.md) describes the protocol, what is public and what is hidden, and each way to cheat with the
+test that covers it.
 
 ## Test
 
 ```sh
-cargo test                   # contracts
+cargo test                   # contracts, with real proofs through the real verifier
 npm test                     # proofs and pages; BB=/path/to/bb adds a check with the native verifier
 node scripts/e2e.mjs         # full flow on testnet, writes docs/testnet-run.json
 ```
@@ -90,13 +99,11 @@ node scripts/e2e.mjs         # full flow on testnet, writes docs/testnet-run.jso
 CI runs the first two on every push, rebuilds the circuits, and fails if the committed proving files differ.
 [docs/testnet-run.json](docs/testnet-run.json) links every transaction of the last end-to-end run.
 
-Three genuine receipts (two from 2018, one from November 2026) were also checked in simulation: the official deployment
-accepts their tills' certificates, and the deployed verifier accepts their proofs. They are not in this repository.
-
 ## Build and deploy
 
 ```sh
 scripts/circuit.sh           # circuits and verification keys; needs Noir 1.1.0 and Barretenberg 6.1.0
+node scripts/proofs.mjs      # the proofs `cargo test` uses, after a circuit has changed
 node scripts/deploy.mjs      # all contracts, writes web/config.json; needs Rust and the Stellar CLI
 ```
 
@@ -104,14 +111,15 @@ node scripts/deploy.mjs      # all contracts, writes web/config.json; needs Rust
 
 | Contract (testnet) | Address |
 | --- | --- |
-| TillSeal, practice tills | `CATEPBTMTPYINFOLGQS75LD2LBX3RCLQLD7BOHMXBIWMHFDRLUUPP7XR` |
-| TillSeal, official A-Trust and PrimeSign keys | `CD2OILQPDODAH4YTWPXHW2TPDSEDSH2UTKP46VXM6W4DSU3KXHCS34LC` |
+| TillSeal, practice tills | `CAHEAVA7EUQWYWN5YUFPMK3Z4DPAZTFXOEJGZMLU5PFAP5NPHZTLPZRF` |
+| TillSeal, official A-Trust and PrimeSign keys | `CBNU27Q77T7AYGKC7CVDX3J6FR6LNFF3OZRATDM5JYBLXXH4YNVFWQLR` |
 | Verifier, lunch circuit | `CCIZKGKZVR3VI5VFDTAKW6VAYQ5W2KUVGNVYPIYGZ44A4MLURCQD6WWG` |
 | Verifier, card circuit | `CDCCYTQGGGZTPJDCNCUKR7TRYCKRVDVJMACVJNUC7JR4UDU5LIMXMNB4` |
 | Test euro (TEUR) | `CA2YXVZZFPMUZHWZ2LYUVI3DSLVOLVISWOP2ALTPM6Y7YW42TKAN6YEZ` |
 
-No contract can be upgraded, and no role can move a pot's money. The operator can only list tills; the faucet can only
-mint test money.
+A pot's money can go to only two places: workers with a valid proof, or back to the company once the pot has ended. Money
+already on a card cannot be taken back, and no contract can be upgraded. The operator can only list tills; the faucet can
+only mint test money.
 
 ## Performance
 
@@ -120,6 +128,7 @@ mint test money.
 | Lunch proof, Chrome, 16-core laptop | about 1.6 s |
 | Card proof, same laptop | about 0.2 s |
 | Demo lunch, proof to confirmed | 7 to 12 s on the laptop, 27 s on a Redmi Note 12 5G |
+| Lunch in a pot with 301 cards, same laptop | 8 s, proof to confirmed |
 | `claim` | about 136M of 400M instructions |
 | `spend` | about 125M of 400M instructions |
 
