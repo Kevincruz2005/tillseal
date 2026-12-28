@@ -6,7 +6,10 @@ use soroban_poseidon::poseidon2_hash;
 use soroban_sdk::{
     crypto::BnScalar,
     symbol_short,
-    testutils::{Address as _, Events as _, Ledger as _},
+    testutils::{
+        storage::{Instance as _, Persistent as _},
+        Address as _, Events as _, Ledger as _,
+    },
     token::{Client as Token, StellarAssetClient},
     vec, Event as _,
 };
@@ -335,7 +338,7 @@ fn only_certified_tills_are_listed_once_and_only_by_the_operator() {
 #[test]
 fn no_byte_of_a_certificate_can_change() {
     let w = World::new();
-    for at in (0..CAFE.len()).step_by(23).chain(CAFE.len() - 4..CAFE.len()) {
+    for at in 0..CAFE.len() {
         let mut bad = CAFE.to_vec();
         bad[at] ^= 1;
         assert!(w.c.try_add_till(&8, &bytes(&w.e, &bad), &1).is_err(), "byte {at}");
@@ -399,6 +402,38 @@ fn a_card_starts_empty_and_is_given_once() {
     assert_eq!(w.c.join(&w.pot, &invite(e, &k), &signature, &owner, &salt), 1);
     w.at(CLOSES);
     assert_eq!(w.try_join(w.pot, 3, &code(e, 10), &salt), Err(Error::Closed));
+}
+
+/// Everything a call writes is kept for the longest the network allows, and running out does not free a one-time code.
+#[test]
+fn what_is_written_lasts_and_a_used_receipt_stays_used() {
+    let w = World::new();
+    let e = &w.e;
+    let first = w.lunch(w.pot, 800, 1);
+    w.submit(w.pot, &first).unwrap();
+    let ch = w.change(w.pot, 300, 1);
+    w.spend(w.pot, &w.company, &ch).unwrap();
+    let longest = e.as_contract(&w.c.address, || e.storage().max_ttl());
+    let left = || {
+        e.as_contract(&w.c.address, || {
+            let keys = [
+                Key::Pot(0), Key::Cards(0), Key::Card(0, 0), Key::Card(0, 1), Key::Card(0, 2), Key::Claims(0), Key::Claim(0, 0),
+                Key::Used(w.company.clone(), first.used.clone()), Key::Day(0, first.day_code.clone()),
+                Key::Spent(0, first.spent.clone()), Key::Spent(0, ch.spent.clone()), Key::Owner(0, code(e, 1)),
+                Key::Invite(0, invite(e, &key(1))), Key::CardRoot(0, first.card_root.clone()), Key::Issuers, Key::Tree, Key::Leaf(0),
+                Key::Root(first.till_root.clone()),
+            ];
+            keys.iter().map(|k| e.storage().persistent().get_ttl(k)).chain([e.storage().instance().get_ttl()]).min().unwrap()
+        })
+    };
+    assert_eq!(left(), longest);
+    // Past the end of all of it. The test host restores what is read, as the network does.
+    e.ledger().set_sequence_number(e.ledger().sequence() + longest + 1);
+    let again = Lunch { used: first.used.clone(), ..w.lunch(w.pot, 500, 2) };
+    assert_eq!(w.submit(w.pot, &again), Err(Error::AlreadyUsed));
+    assert_eq!(w.spend(w.pot, &w.company, &ch), Err(Error::CardSpent));
+    assert_eq!(w.claim(500, 3), Ok(1));
+    w.adds_up();
 }
 
 #[test]

@@ -5,7 +5,7 @@
 //! card's balance.
 use soroban_sdk::{
     contract, contractclient, contractevent, contractimpl, contracttype, crypto::bn254::Bn254Fr, token, xdr::ToXdr,
-    Address, Bytes, BytesN, Env, Vec, U256,
+    Address, Bytes, BytesN, Env, IntoVal, Val, Vec, U256,
 };
 
 mod cert;
@@ -25,6 +25,8 @@ const FURTHEST_END: i64 = 365;
 const MOST_INVITES: u32 = 20;
 const MOST_REFUSED: u32 = 10;
 const MOST_DAYS_OFF: u32 = 60;
+/// About a day, at five seconds a ledger.
+const DAY_OF_LEDGERS: u32 = 17_280;
 /// The most a lunch may pay and stay tax-free, in cents: at a restaurant and at a grocery shop (LStR 2002, Rz 93-96).
 const MEAL: u64 = 800;
 const GROCERY: u64 = 200;
@@ -108,6 +110,14 @@ fn token(e: &Env) -> token::Client<'_> {
 
 fn pay(e: &Env, to: &Address, amount: i128) {
     token(e).transfer(&e.current_contract_address(), to, &amount);
+}
+
+/// Writes an entry and keeps it for as long as the network allows, about half a year. One that runs out after that is not
+/// lost: the network restores it for the next call that needs it, and nobody can write it anew in the meantime.
+fn save<K: IntoVal<Env, Val>, V: IntoVal<Env, Val>>(e: &Env, key: &K, value: &V) {
+    let longest = e.storage().max_ttl();
+    e.storage().persistent().set(key, value);
+    e.storage().persistent().extend_ttl(key, longest.saturating_sub(DAY_OF_LEDGERS), longest);
 }
 
 fn load(e: &Env, pot: u32) -> Result<Pot, Error> {
@@ -207,11 +217,11 @@ fn append(
     if index == 1 << tree::DEPTH {
         return Err(Error::ListFull);
     }
-    store.set(&place(index), &word(&leaf));
+    save(e, &place(index), &word(&leaf));
     tree.push(hasher, leaf);
     let root = word(&tree.root);
-    store.set(&list, &tree);
-    store.set(&known(root.clone()), &());
+    save(e, &list, &tree);
+    save(e, &known(root.clone()), &());
     Ok((index, root))
 }
 
@@ -233,7 +243,9 @@ impl TillSeal {
         e.storage().instance().set(&Key::CardVerifier, &card_verifier);
         e.storage().instance().set(&Key::Operator, &operator);
         // Not in instance storage: only add_till should pay for loading the moduli.
-        e.storage().persistent().set(&Key::Issuers, &issuers);
+        save(&e, &Key::Issuers, &issuers);
+        // Lunches are counted in cents.
+        assert!(self::token(&e).decimals() >= 2, "a token without cents");
     }
 
     // ---- the food tills: a till needs an issuer's certificate and the operator's word that it sells food.
@@ -256,7 +268,7 @@ impl TillSeal {
         let mut hasher = tree::Hasher::new(&e);
         let leaf = hasher.leaf(&key, &serial, issuer, kind);
         let (index, root) = append(&e, &mut hasher, Key::Tree, leaf.clone(), Key::Leaf, Key::Root)?;
-        e.storage().persistent().set(&listed, &index);
+        save(&e, &listed, &index);
         TillAdded { index, kind, leaf: word(&leaf), root }.publish(&e);
         Ok(index)
     }
@@ -282,7 +294,9 @@ impl TillSeal {
         token(&e).transfer(&company, e.current_contract_address(), &terms.budget);
         let closes = date::midnight(last + 3);
         let pot = Pot { company, left: terms.budget, owed: 0, closes, joined: 0, terms };
-        e.storage().persistent().set(&Key::Pot(id), &pot);
+        save(&e, &Key::Pot(id), &pot);
+        let longest = e.storage().max_ttl();
+        e.storage().instance().extend_ttl(longest.saturating_sub(DAY_OF_LEDGERS), longest);
         Ok(id)
     }
     /// Sends the company what never reached a card, once the pot has closed. Money on cards stays.
@@ -294,7 +308,7 @@ impl TillSeal {
         }
         let left = p.left;
         p.left = 0;
-        e.storage().persistent().set(&Key::Pot(pot), &p);
+        save(&e, &Key::Pot(pot), &p);
         pay(&e, &p.company, left);
         Ok(left)
     }
@@ -337,10 +351,10 @@ impl TillSeal {
         // A wrong signature traps here: the host offers no check that returns false.
         let message = Self::invitation(e.clone(), pot, owner.clone(), salt.clone());
         e.crypto().ed25519_verify(&invite, &message, &signature);
-        store.set(&used, &());
-        store.set(&joined, &());
+        save(&e, &used, &());
+        save(&e, &joined, &());
         p.joined += 1;
-        store.set(&Key::Pot(pot), &p);
+        save(&e, &Key::Pot(pot), &p);
 
         // As the circuits hash a card: nothing taken, nothing on it.
         let mut hasher = tree::Hasher::new(&e);
@@ -439,20 +453,20 @@ impl TillSeal {
         }
         verified(&e, Key::LunchVerifier, &public, &proof)?;
 
-        store.set(&used(p.company.clone()), &());
-        store.set(&day, &());
-        store.set(&spent, &(lunch.cents as i64));
+        save(&e, &used(p.company.clone()), &());
+        save(&e, &day, &());
+        save(&e, &spent, &(lunch.cents as i64));
         let mut hasher = tree::Hasher::new(&e);
         let card = U256::from_be_bytes(&e, &lunch.card.clone().into());
         let place = |i| Key::Card(pot, i);
         append(&e, &mut hasher, Key::Cards(pot), card, place, |r| Key::CardRoot(pot, r))?;
         p.left -= amount;
         p.owed += amount;
-        store.set(&Key::Pot(pot), &p);
+        save(&e, &Key::Pot(pot), &p);
         let number: u32 = store.get(&Key::Claims(pot)).unwrap_or(0);
-        store.set(&Key::Claims(pot), &(number + 1));
+        save(&e, &Key::Claims(pot), &(number + 1));
         let Lunch { day, used, sender, copy, .. } = lunch;
-        store.set(&Key::Claim(pot, number), &Claim { day, amount, used, sender, copy });
+        save(&e, &Key::Claim(pot, number), &Claim { day, amount, used, sender, copy });
         Claimed { pot, number, amount }.publish(&e);
         Ok(number)
     }
@@ -487,18 +501,18 @@ impl TillSeal {
         put(&mut public, change.total);
         verified(&e, Key::CardVerifier, &public, &proof)?;
 
-        store.set(&spent, &-(change.cents as i64));
+        save(&e, &spent, &-(change.cents as i64));
         let mut hasher = tree::Hasher::new(&e);
         let card = U256::from_be_bytes(&e, &change.card.clone().into());
         let place = |i| Key::Card(pot, i);
         append(&e, &mut hasher, Key::Cards(pot), card, place, |r| Key::CardRoot(pot, r))?;
         if change.owner.to_array() != [0; 32] {
             let told = Told { total: change.total, at: e.ledger().timestamp() };
-            store.set(&Key::Report(pot, change.owner), &told);
+            save(&e, &Key::Report(pot, change.owner), &told);
         }
         if amount > 0 {
             p.owed -= amount;
-            store.set(&Key::Pot(pot), &p);
+            save(&e, &Key::Pot(pot), &p);
             pay(&e, &to, amount);
         }
         Ok(())
