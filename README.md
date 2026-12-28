@@ -56,7 +56,7 @@ demo's receipts come from practice tills. Three genuine Austrian receipts (two f
 well, checked in simulation: the official deployment accepts their tills' certificates, and the deployed verifier accepts
 their proofs.
 
-## Run
+## How to run
 
 Needs Node 22.12 or newer. No keys or settings.
 
