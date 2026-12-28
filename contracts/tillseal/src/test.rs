@@ -11,7 +11,7 @@ use soroban_sdk::{
         Address as _, Events as _, Ledger as _, MuxedAddress as _,
     },
     token::{Client as Token, StellarAssetClient},
-    vec, Event as _,
+    vec, xdr, Event as _, TryFromVal,
 };
 use std::vec::Vec as List;
 
@@ -242,6 +242,12 @@ fn issuers(e: &Env) -> Vec<Issuer> {
     vec![e, i(9, include_bytes!("../testdata/issuer.bin"), 65537), i(8, include_bytes!("../testdata/three.bin"), 3)]
 }
 
+/// The contract address made of 32 times this byte.
+fn contract_address(e: &Env, byte: u8) -> Address {
+    let id = xdr::ContractId(xdr::Hash([byte; 32]));
+    Address::try_from_val(e, &xdr::ScAddress::Contract(id)).unwrap()
+}
+
 fn bytes(e: &Env, b: &[u8]) -> Bytes {
     Bytes::from_slice(e, b)
 }
@@ -463,6 +469,100 @@ fn a_company_adds_money_while_the_pot_is_open() {
     assert_eq!(flat(w.c.try_top_up(&w.pot, &CENT)), Err(Error::Closed));
     assert_eq!(w.c.close(&w.pot), 100_500 * CENT);
     w.adds_up();
+}
+
+// ---- the real verifier ----
+
+/// Nothing stands in for anything here: real proofs, made by `scripts/proofs.mjs`, go through this contract and the real
+/// verifier, and the contract builds the public values itself.
+#[test]
+fn real_proofs_pay_a_lunch_and_a_cash_out() {
+    let e = Env::default();
+    e.cost_estimate().budget().reset_unlimited();
+    e.mock_all_auths();
+    e.ledger().set_timestamp(NOON);
+    let fixed = |byte: u8| contract_address(&e, byte);
+    let token = e.register_stellar_asset_contract_v2(Address::generate(&e)).address();
+    let verifier = |key: &[u8]| e.register(verifier::Verifier, (bytes(&e, key),));
+    let lunches = verifier(include_bytes!("../../../web/artifacts/lunch.vk"));
+    let cards = verifier(include_bytes!("../../../web/artifacts/card.vk"));
+    let modulus = BytesN::from_array(&e, include_bytes!("../testdata/proofs/issuer.bin"));
+    let trusted = vec![&e, Issuer { code: 9, modulus, exponent: 65537 }];
+    let (company, to) = (Address::generate(&e), fixed(8));
+    let c = TillSealClient::new(
+        &e,
+        &e.register_at(&fixed(7), TillSeal, (&token, &lunches, &cards, &Address::generate(&e), trusted)),
+    );
+    c.add_till(&9, &bytes(&e, include_bytes!("../testdata/proofs/till.der")), &1);
+    StellarAssetClient::new(&e, &token).mint(&company, &(1_000 * CENT * 100));
+
+    let public: &[u8; 704] = include_bytes!("../testdata/proofs/lunch_public");
+    let word = |i: usize| BytesN::<32>::from_array(&e, public[32 * i..][..32].try_into().unwrap());
+    let terms = Terms {
+        first: 20261223,
+        last: 20261227,
+        meal: 800,
+        grocery: 200,
+        budget: 500 * CENT * 100,
+        inviter: invite(&e, &inviter()),
+        weekdays: 127,
+        days_off: vec![&e],
+        also_refuses: vec![&e],
+        adviser_key: BytesN::from_array(&e, public[160..224].try_into().unwrap()),
+    };
+    let pots = [c.open(&company, &terms), c.open(&company, &terms)];
+    let (owner, salt) = include_bytes!("../testdata/proofs/join").split_at(32);
+    let [owner, salt] = [owner, salt].map(|half| BytesN::<32>::from_array(&e, half.try_into().unwrap()));
+    let sign = |k: &SigningKey, message: Bytes| {
+        BytesN::from_array(&e, &k.sign(&message.iter().collect::<List<u8>>()).to_bytes())
+    };
+    for pot in pots {
+        let link = invite(&e, &key(1));
+        let pass = sign(&inviter(), c.admission(&pot, &link));
+        c.join(&pot, &link, &pass, &sign(&key(1), c.invitation(&pot, &owner, &salt)), &owner, &salt);
+    }
+
+    let lunch = Lunch {
+        cents: 800,
+        day: TODAY,
+        till_root: word(7),
+        used: word(8),
+        sender: BytesN::from_array(&e, public[288..352].try_into().unwrap()),
+        copy: BytesN::from_array(&e, public[352..576].try_into().unwrap()),
+        card_root: word(18),
+        spent: word(19),
+        card: word(20),
+        day_code: word(21),
+    };
+    let proof = bytes(&e, include_bytes!("../testdata/proofs/lunch_proof"));
+    let claim = |pot: u32, l: &Lunch| flat(c.try_claim(&pot, l, &proof));
+    // The same proof for more money, for another day, for a card of someone's own making, or in another pot.
+    let changed = [
+        Lunch { cents: 8000, ..lunch.clone() },
+        Lunch { day: TODAY - 1, ..lunch.clone() },
+        Lunch { card: code(&e, 5), ..lunch.clone() },
+        Lunch { used: code(&e, 5), ..lunch.clone() },
+        Lunch { copy: BytesN::from_array(&e, &[0; 224]), ..lunch.clone() },
+    ];
+    for (i, l) in changed.iter().enumerate() {
+        assert_eq!(claim(pots[0], l), Err(Error::BadProof), "change {i}");
+    }
+    assert_eq!(claim(pots[1], &lunch), Err(Error::BadProof), "another pot");
+    assert_eq!(claim(pots[0], &lunch), Ok(0));
+    assert_eq!(claim(pots[0], &lunch), Err(Error::AlreadyUsed));
+
+    let public: &[u8; 256] = include_bytes!("../testdata/proofs/card_public");
+    let word = |i: usize| BytesN::<32>::from_array(&e, public[32 * i..][..32].try_into().unwrap());
+    let change = Change { cents: 500, card_root: word(3), spent: word(4), card: word(5), owner: word(6), total: 0 };
+    let proof = bytes(&e, include_bytes!("../testdata/proofs/card_proof"));
+    let spend = |to: &MuxedAddress, change: &Change| flat(c.try_spend(&pots[0], to, change, &proof));
+    let more = Change { cents: 800, ..change.clone() };
+    assert_eq!(spend(&(&to).into(), &more), Err(Error::BadProof), "more than was proved");
+    assert_eq!(spend(&(&company).into(), &change), Err(Error::BadProof), "to someone else");
+    assert_eq!(spend(&MuxedAddress::new(&to, 1), &change), Err(Error::BadProof), "to a customer of that address");
+    assert_eq!(spend(&(&to).into(), &change), Ok(()));
+    assert_eq!(Token::new(&e, &token).balance(&to), 500 * CENT);
+    assert_eq!(c.pot(&pots[0]).owed, 300 * CENT);
 }
 
 /// Everything a call writes is kept for the longest the network allows, and running out does not free a one-time code.

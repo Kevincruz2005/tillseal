@@ -14,3 +14,7 @@ strip = "symbols"
 panic = "abort"
 codegen-units = 1
 lto = true
+
+# The tests spend their time in the libraries: hashing, signatures and proofs.
+[profile.dev.package."*"]
+opt-level = 2

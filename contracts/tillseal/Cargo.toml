@@ -14,3 +14,4 @@ soroban-poseidon = "30.0.0"
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
 ed25519-dalek = "2"
+verifier = { path = "../verifier" }
